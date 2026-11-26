@@ -1,0 +1,1787 @@
+<!doctype html>
+<html lang="fr" data-theme="light">
+<head>
+<meta charset="utf-8">
+<title>Révision</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#dfe8f3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Révision">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=1">
+<link rel="icon" type="image/png" href="icon-192.png?v=1">
+
+<!-- Thème et mode (installée ou non) posés AVANT le premier rendu -->
+<script>
+(function(){
+  var d='light', r=document.documentElement;
+  try{ d=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'; }catch(e){}   /* suit le téléphone, sans réglage */
+  r.setAttribute('data-theme',d);
+  /* L’app est-elle lancée depuis l’écran d’accueil ?  iOS : navigator.standalone.  Android : display-mode.
+     ?app=1 force le mode app (tests sur ordinateur), ?app=0 force la page d’installation. */
+  function mm(q){ return !!(window.matchMedia&&matchMedia(q).matches); }
+  var q=location.search, installed=navigator.standalone===true||mm('(display-mode: standalone)')||mm('(display-mode: fullscreen)')||mm('(display-mode: minimal-ui)')||
+      (document.referrer||'').indexOf('android-app://')===0;
+  /* option cachée : 5 touchers rapides sur l’icône de la page d’installation → l’app s’ouvre dans le navigateur, et s’en souvient.
+     ?app=0 (ou le bouton des Réglages) annule ce choix. */
+  var skipped=false; try{ skipped=localStorage.getItem('revbac.gate')==='off'; }catch(e){}
+  if(/[?&]app=1/.test(q)) installed=true;
+  if(/[?&]app=0/.test(q)){ installed=false; skipped=false; try{ localStorage.removeItem('revbac.gate'); }catch(e){} }
+  window.__skipped=!installed&&skipped;
+  if(skipped) installed=true;
+  window.__installed=installed;
+  if(!installed) r.classList.add('gate');
+  /* iOS 27 en mode app : la vue web peut être plus courte que l’écran ; on colle la barre d’onglets au bas visible. */
+  function fit(){
+    var app=navigator.standalone===true||mm('(display-mode: standalone)');
+    var land=innerWidth>innerHeight, sw=screen.width||0, sh=screen.height||0, scr=land?Math.min(sw,sh):Math.max(sw,sh);
+    var cut=app&&scr-innerHeight>20;
+    if(r.classList.contains('cut')!==cut) r.classList.toggle('cut',cut);
+    r.style.setProperty('--gap',(cut?scr-innerHeight:0)+'px');
+  }
+  fit(); window.__fit=fit;
+  addEventListener('resize',fit); addEventListener('orientationchange',function(){ setTimeout(fit,300); });
+  var t=document.querySelector('meta[name=theme-color]'); if(t) t.setAttribute('content',d==='dark'?'#1d1211':'#dfe8f3');
+})();
+</script>
+
+<!-- Google Sans : chargée sans bloquer le premier affichage -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400..700&display=swap"></noscript>
+
+<style>
+/* ============================================================
+   Révision — styles
+   Identité provisoire, tirée de l'icône : cacao (#3e2624) et glacier (#c4daf1).
+   Le fil « Réviser » est toujours sombre (photos plein écran) ; les autres pages suivent le thème.
+   ============================================================ */
+:root{
+  --font:"Google Sans","Google Sans Text",-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;
+  --cacao:#3e2624; --cacao-deep:#1d1211; --glacier:#c4daf1; --flame:#f2b25c; --good:#8fd0a6; --bad:#ef8a7b;
+  /* clair : papier glacier, encre cacao */
+  --accent:#5b3431; --on-accent:#eef5fc; --danger:#b8443a; --ok:#3f8a5f;
+  --bg-a:#dfe8f3; --bg-b:#edf0f3; --bg-c:#f1e9e6;
+  --ink:#2a1a19; --ink2:rgba(52,34,32,.64); --ink3:rgba(52,34,32,.38);
+  --card:rgba(255,255,255,.52); --hair:rgba(52,34,32,.1);
+  --glass:rgba(255,255,255,.56); --glass-line:rgba(255,255,255,.78); --fill:rgba(104,92,96,.13); --sel:rgba(91,52,49,.12);
+  --sheet-bg:#f0efee; --shadow:0 10px 30px rgba(70,50,48,.09);
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --top-x:16px;   /* marge sous la barre d’état : évite le flou système d’iOS 27 */
+  color-scheme:light;
+}
+html[data-theme="dark"]{
+  --accent:#c4daf1; --on-accent:#2a1a19; --danger:#ff7a6e; --ok:#8fd0a6;
+  --ink:#f3ece9; --ink2:rgba(243,236,233,.62); --ink3:rgba(243,236,233,.36);
+  --card:rgba(255,255,255,.07); --hair:rgba(255,255,255,.1);
+  --glass:rgba(62,42,40,.58); --glass-line:rgba(255,255,255,.12); --fill:rgba(255,255,255,.1); --sel:rgba(196,218,241,.18);
+  --sheet-bg:#231615; --shadow:0 10px 30px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--bg-c);color:var(--ink);font-family:var(--font);font-size:16px;
+  -webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;overscroll-behavior:none;touch-action:manipulation}
+html[data-theme="dark"],html[data-theme="dark"] body{background:var(--cacao-deep)}
+body{position:relative;overflow-x:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html.noscroll,html.noscroll body,html.feed-on,html.feed-on body,html.gate,html.gate body,html.intro-on,html.intro-on body{overflow:hidden}
+/* écrans sombres plein écran : la bande iOS prend leur couleur */
+html.feed-on,html.feed-on body{background:#160d0c!important}
+.sheet-back{touch-action:none}
+.sheet-scroll{overscroll-behavior:contain}
+button,input{font-family:inherit;color:inherit}
+input{-webkit-user-select:text;user-select:text}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.bg{position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,var(--bg-a) 0%,var(--bg-b) 55%,var(--bg-c) 100%)}
+html[data-theme="dark"] .bg{background:radial-gradient(120% 70% at 0% 0%,#4a2f2c 0%,#2a1918 46%,#1d1211 100%)}
+.bg::after{content:"";position:absolute;inset:0;opacity:.05;mix-blend-mode:overlay;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+html[data-theme="dark"] .bg::after{opacity:.1}
+
+/* ---------- barre du haut ---------- */
+.top{position:fixed;top:0;left:0;right:0;z-index:15;height:calc(var(--safe-t) + var(--top-x) + 56px);padding:calc(var(--safe-t) + var(--top-x)) 16px 0;
+  display:flex;align-items:center;justify-content:flex-end;background:transparent;transition:background .25s,backdrop-filter .25s,box-shadow .25s;pointer-events:none}
+.top>*{pointer-events:auto}
+.top.scrolled{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);box-shadow:0 .5px 0 var(--hair)}
+.top-title{position:absolute;left:0;right:0;top:calc(var(--safe-t) + var(--top-x));height:56px;display:flex;align-items:center;justify-content:center;
+  font-weight:600;font-size:17px;opacity:0;transition:opacity .2s;pointer-events:none}
+.top.scrolled .top-title{opacity:1}
+html.feed-on .top{background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+html.feed-on .top-title{display:none}
+
+/* ---------- pages ---------- */
+#scroll{position:relative;z-index:5;min-height:100vh;overflow-x:clip;
+  padding:calc(var(--safe-t) + var(--top-x) + 46px) 18px calc(var(--safe-b) + 128px)}
+html.feed-on #scroll{display:none}
+.page{max-width:620px;margin:0 auto;animation:pageIn .28s ease both}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kicker{margin:6px 2px 0;font-size:15px;color:var(--ink2)}
+h1.large{font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.025em;margin:2px 2px 16px}
+h2.sec{font-size:20px;font-weight:600;letter-spacing:-.01em;margin:30px 4px 10px}
+.sec-sub{margin:-4px 4px 10px;font-size:14px;line-height:1.4;color:var(--ink2)}
+.card,.group{position:relative;background:var(--card);-webkit-backdrop-filter:blur(24px) saturate(1.5);backdrop-filter:blur(24px) saturate(1.5);
+  box-shadow:inset 0 0 0 1px var(--glass-line),var(--shadow);background-image:linear-gradient(170deg,rgba(255,255,255,.22),rgba(255,255,255,0) 42%)}
+.card{margin-top:12px;padding:18px 20px;border-radius:26px}
+.group{border-radius:24px;overflow:hidden}
+.card::after,.group::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:2;
+  background:linear-gradient(155deg,rgba(255,255,255,.95),rgba(255,255,255,.18) 28%,rgba(255,255,255,0) 55%,rgba(255,255,255,.35) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+html[data-theme="dark"] .card::after,html[data-theme="dark"] .group::after{
+  background:linear-gradient(155deg,rgba(255,255,255,.34),rgba(255,255,255,.07) 30%,rgba(255,255,255,0) 55%,rgba(255,255,255,.12) 100%)}
+html[data-theme="dark"] .card,html[data-theme="dark"] .group{background-image:linear-gradient(170deg,rgba(255,255,255,.06),rgba(255,255,255,0) 45%)}
+.sheet .group{background-image:none}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- lignes ---------- */
+.row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:58px;padding:10px 18px}
+.row+.row{box-shadow:0 -.5px 0 var(--hair)}
+.row-l{min-width:0;flex:1}
+.row-t{font-size:16px;font-weight:500}
+.row-s{margin-top:2px;font-size:13px;line-height:1.35;color:var(--ink2)}
+.row-v{font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.row.stack{flex-direction:column;align-items:stretch;justify-content:center;gap:10px;padding:14px 18px}
+.row.stack .seg{display:flex;width:100%}
+.row.stack .seg button{flex:1}
+.row.actions{justify-content:flex-start;flex-wrap:wrap;gap:10px;padding-top:12px;padding-bottom:14px}
+.row.empty-row{justify-content:center;text-align:center;color:var(--ink2);font-size:15px;line-height:1.45;padding:22px 24px}
+.inp{height:44px;min-width:0;width:170px;padding:0 14px;border:0;border-radius:14px;background:var(--fill);font:500 16px/1 var(--font);color:var(--ink);text-align:right}
+.inp::placeholder{color:var(--ink3)}
+
+/* ---------- Progrès ---------- */
+.streak{display:flex;align-items:center;gap:18px}
+.streak-n{font-size:84px;line-height:.86;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.streak-l{flex:1;min-width:0}
+.streak-l b{display:block;font-size:18px;font-weight:600}
+.streak-l span{display:block;margin-top:3px;font-size:14px;line-height:1.35;color:var(--ink2)}
+.flame{flex:none;width:44px;height:44px;color:var(--flame)}
+.flame.off{color:var(--ink3)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:18px}
+.week div{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--ink2)}
+.week i{width:100%;max-width:38px;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--fill);font-style:normal}
+.week i svg{width:16px;height:16px}
+.week .done i{background:var(--flame);color:#3a2408}
+.week .joker i{background:var(--glacier);color:#1f3550}
+.week .today{color:var(--ink);font-weight:600}
+.week .today i{box-shadow:0 0 0 2px var(--accent)}
+.goal{margin-top:12px}
+.goal-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.goal-h b{font-size:16px;font-weight:600}.goal-h span{font-size:14px;color:var(--ink2)}
+.bar{height:10px;margin-top:12px;border-radius:5px;background:var(--fill);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px;background:var(--accent);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{margin:0;padding:16px 18px}
+.tile b{display:block;font-size:30px;font-weight:500;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+.tile span{display:block;margin-top:6px;font-size:13px;color:var(--ink2)}
+.mast{display:block;padding:13px 18px}
+.mast-h{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.mast-h span{color:var(--ink2);font-variant-numeric:tabular-nums}
+.mast .bar{height:6px;margin-top:8px}
+.mast.h .bar i{background:var(--flame)}
+.mast.g .bar i{background:#7fb0e0}
+
+/* ---------- Favoris ---------- */
+.fav{display:block;padding:14px 18px}
+.fav-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.fav-t{font-size:16px;font-weight:600;line-height:1.3}
+.fav-x{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:var(--ink2)}
+.fav-m{margin-top:8px;font-size:12.5px;color:var(--ink3)}
+.x{flex:none;width:32px;height:32px;border:0;border-radius:50%;background:var(--fill);color:var(--ink2);display:grid;place-items:center;cursor:pointer;padding:0}
+.x svg{width:14px;height:14px}
+.x:active{transform:scale(.92)}
+
+/* ============================================================
+   Le fil : une carte par écran, on fait défiler vers le haut
+   ============================================================ */
+.feed{position:fixed;inset:0;z-index:8;display:none;background:#160d0c;color:#fff}
+html.feed-on .feed{display:block}
+.feed-list{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;scrollbar-width:none}
+.feed-list::-webkit-scrollbar{display:none}
+.fc{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;isolation:isolate}
+/* fond sans photo : nappes de couleur, pour que le verre ait quelque chose à flouter */
+.fc-bg{position:absolute;inset:0;z-index:0;background:
+  radial-gradient(70% 46% at 12% 16%,rgba(242,178,92,.5),rgba(242,178,92,0) 70%),
+  radial-gradient(80% 52% at 92% 44%,rgba(190,96,84,.62),rgba(190,96,84,0) 72%),
+  radial-gradient(90% 60% at 30% 96%,rgba(196,218,241,.32),rgba(196,218,241,0) 70%),#3e2624}
+.fc.g .fc-bg{background:
+  radial-gradient(70% 46% at 88% 14%,rgba(196,218,241,.6),rgba(196,218,241,0) 70%),
+  radial-gradient(80% 52% at 6% 48%,rgba(74,134,196,.6),rgba(74,134,196,0) 72%),
+  radial-gradient(90% 60% at 72% 98%,rgba(143,208,166,.34),rgba(143,208,166,0) 70%),#1c2b40}
+.fc-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(22,13,12,.5) 0%,rgba(22,13,12,0) 26%,rgba(22,13,12,0) 70%,rgba(22,13,12,.45) 100%)}
+/* la grande carte : elle occupe tout l'espace entre les filtres et la barre d'onglets ; photo en haut, contenu en bas */
+.fc-card{position:absolute;z-index:3;left:10px;right:10px;top:calc(var(--safe-t) + var(--top-x) + 108px);bottom:calc(var(--safe-b) + 84px);
+  max-width:560px;margin:0 auto;display:flex;flex-direction:column;border-radius:36px;overflow:hidden;background:rgba(40,26,25,.5);
+  -webkit-backdrop-filter:blur(30px) saturate(1.7);backdrop-filter:blur(30px) saturate(1.7);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 22px 50px rgba(0,0,0,.36)}
+html.cut .fc-card{bottom:76px}
+.fc.g .fc-card{background:rgba(22,34,52,.5)}
+.fc-card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:5;
+  background:linear-gradient(160deg,rgba(255,255,255,.62),rgba(255,255,255,.1) 28%,rgba(255,255,255,0) 55%,rgba(255,255,255,.2) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+.fc-media{position:relative;flex:1 1 0;min-height:0;overflow:hidden;background:
+  radial-gradient(80% 70% at 15% 10%,rgba(242,178,92,.55),rgba(242,178,92,0) 70%),
+  radial-gradient(90% 80% at 95% 60%,rgba(190,96,84,.7),rgba(190,96,84,0) 72%),#4a2e2b}
+.fc.g .fc-media{background:
+  radial-gradient(80% 70% at 88% 10%,rgba(196,218,241,.62),rgba(196,218,241,0) 70%),
+  radial-gradient(90% 80% at 5% 70%,rgba(74,134,196,.7),rgba(74,134,196,0) 72%),#22344e}
+.fc-ph{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s ease}
+/* sans image (pas encore chargée, ou introuvable) : un grand motif — cadran pour l'histoire, globe pour la géographie */
+.fc-art{position:absolute;right:-14%;bottom:-30%;height:150%;aspect-ratio:1;color:#fff;opacity:.2;pointer-events:none}
+.fc-art svg{display:block;width:100%;height:100%}
+.fc-art .spin-slow{transform-origin:50% 50%;animation:turn 90s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+/* image en cours de téléchargement : un reflet qui passe */
+.fc-media.load::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,rgba(255,255,255,0) 32%,rgba(255,255,255,.2) 50%,rgba(255,255,255,0) 68%);background-size:240% 100%;animation:shim 1.7s linear infinite}
+@keyframes shim{from{background-position:130% 0}to{background-position:-110% 0}}
+.fc-credit.wait{display:inline-flex;align-items:center;gap:7px}
+.fc-credit.wait::before{content:"";width:11px;height:11px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:spin .8s linear infinite}
+html.ph-off .fc-media.load::before,html.ph-off .fc-credit.wait{display:none}
+.fc-ph.in{opacity:1}
+.fc-media::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.18) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 62%,rgba(0,0,0,.4) 100%)}
+.fc-credit{position:absolute;z-index:2;left:16px;bottom:10px;font-size:11.5px;color:rgba(255,255,255,.8);text-decoration:none;text-shadow:0 1px 3px rgba(0,0,0,.7);padding:4px 0}
+.fc-fav{position:absolute;z-index:2;right:12px;top:12px;width:50px;height:50px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;padding:0;color:#fff;
+  background:rgba(40,26,25,.42);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.fc-fav svg{width:24px;height:24px;fill:none;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.fc-fav.on{color:var(--bad)}
+.fc-fav.on svg{fill:currentColor;transform:scale(1.12)}
+.fc-fav:active{transform:scale(.92)}
+.fc-body{flex:none;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:20px 20px 20px}
+.fc-body::-webkit-scrollbar{display:none}
+.fc-tag{display:flex;align-items:center;gap:8px;font-size:13.5px;color:rgba(255,255,255,.74)}
+.fc-tag i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--flame)}
+.fc.g .fc-tag i{background:#8dbdea}
+.fc-tag em{font-style:normal;margin-left:auto;color:rgba(255,255,255,.56);text-align:right}
+.fc-t{margin:12px 0 0;font-size:27px;line-height:1.16;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.fc-t.xl{font-size:40px;line-height:1.05;letter-spacing:-.03em}
+.fc-x{margin:12px 0 0;font-size:17.5px;line-height:1.45;color:rgba(255,255,255,.88)}
+.fc-opts{display:grid;gap:9px;margin-top:16px}
+.fc-opts.two{grid-template-columns:1fr 1fr}
+.opt{position:relative;display:flex;align-items:center;min-height:56px;padding:10px 18px;border:0;border-radius:20px;text-align:left;cursor:pointer;
+  font:500 17px/1.25 var(--font);color:#fff;background:rgba(255,255,255,.13);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);
+  transition:background .2s,opacity .2s,transform .12s}
+.opt.wide{width:100%;justify-content:center;font-weight:600}
+.fc-opts.two .opt{justify-content:center;text-align:center;font-weight:600;min-height:62px}
+.opt:active{transform:scale(.98)}
+.opt.ok{background:rgba(111,196,143,.42);box-shadow:inset 0 0 0 1.5px var(--good)}
+.opt.ko{background:rgba(239,138,123,.36);box-shadow:inset 0 0 0 1.5px var(--bad);animation:shake .34s ease}
+.opt.dim{opacity:.46}
+.fc.done .opt{pointer-events:none}
+.fc.far>*{display:none}
+.fc.info .fc-media{flex:0 0 34%}
+.fc.info .fc-body{flex:1;display:flex;flex-direction:column;justify-content:center}
+@keyframes shake{20%{transform:translateX(-5px)}50%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
+.fc-res{display:none;margin-top:14px;padding-top:14px;box-shadow:0 -1px 0 rgba(255,255,255,.14);font-size:16px;line-height:1.45;color:rgba(255,255,255,.9)}
+.fc-res b{display:block;margin-bottom:2px;font-weight:600}
+.fc-res b.ok{color:var(--good)}.fc-res b.ko{color:var(--bad)}
+.fc.done .fc-res{display:block;animation:pageIn .3s ease both}
+.fc-flip{margin-top:16px}
+.fc-next{display:none;margin:14px 0 0;font-size:13px;color:rgba(255,255,255,.6);text-align:center}
+.fc.done .fc-next{display:block}
+/* cœur du double-toucher */
+.fc-heart{position:absolute;z-index:4;left:50%;top:50%;width:110px;height:110px;margin:-55px 0 0 -55px;color:var(--bad);pointer-events:none;opacity:0}
+.fc-heart.go{animation:heart .8s cubic-bezier(.2,.9,.3,1) both}
+@keyframes heart{0%{opacity:0;transform:scale(.3)}22%{opacity:1;transform:scale(1.15)}45%{transform:scale(1)}100%{opacity:0;transform:scale(1.05) translateY(-26px)}}
+/* invitation à faire défiler (première carte seulement) */
+.fc-hint{position:absolute;z-index:3;left:0;right:0;bottom:34px;display:flex;flex-direction:column;align-items:center;gap:2px;
+  font-size:13.5px;font-weight:500;color:#fff;text-shadow:0 1px 5px rgba(0,0,0,.7);pointer-events:none;animation:nudge 1.8s ease-in-out infinite}
+.fc-hint svg{width:24px;height:24px}
+@keyframes nudge{0%,100%{transform:translateY(4px);opacity:.6}50%{transform:translateY(-6px);opacity:1}}
+
+/* en-tête du fil : série, objectif, filtres */
+.hud{position:absolute;z-index:6;left:0;right:0;top:0;padding:calc(var(--safe-t) + var(--top-x)) 16px 0;pointer-events:none}
+.hud-row{display:flex;align-items:center;gap:8px;height:56px;padding-right:54px}
+.pill{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 14px 0 11px;border:0;border-radius:22px;color:#fff;font:600 15px/1 var(--font);
+  background:rgba(40,26,25,.4);-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);
+  pointer-events:auto;cursor:pointer;font-variant-numeric:tabular-nums}
+.pill svg{width:20px;height:20px}
+.pill .flame{width:20px;height:20px}
+.pill .flame.off{color:rgba(255,255,255,.5)}
+.pill.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.14)}100%{transform:scale(1)}}
+.ring{width:22px;height:22px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:3.2}
+.ring .tr{stroke:rgba(255,255,255,.24)}
+.ring .pg{stroke:var(--glacier);stroke-linecap:round;transition:stroke-dashoffset .5s cubic-bezier(.2,.8,.2,1)}
+.pill.full .ring .pg{stroke:var(--good)}
+/* téléchargement des images : visible seulement pendant la synchronisation */
+.pill.dl{padding-left:10px;white-space:nowrap;font-weight:500;font-size:14px;color:rgba(255,255,255,.9);transition:opacity .4s}
+.pill.dl .ico{position:relative;width:22px;height:22px;display:grid;place-items:center}
+.pill.dl .ico .ring{position:absolute;inset:0}
+.pill.dl .ico .arrow{width:11px;height:11px;animation:drop 1.2s ease-in-out infinite}
+.pill.dl.done .ico .arrow,.pill.dl.paused .ico .arrow{animation:none}
+.pill.dl.done .ring .pg{stroke:var(--good)}
+.pill.dl.paused{color:rgba(255,255,255,.6)}
+@keyframes drop{0%,100%{transform:translateY(-1.5px)}50%{transform:translateY(1.5px)}}
+.chips{display:flex;gap:6px;margin:6px -16px 0;padding:0 16px 6px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:34px;padding:0 14px;border:0;border-radius:17px;font:500 14px/1 var(--font);color:rgba(255,255,255,.86);cursor:pointer;
+  background:rgba(40,26,25,.34);-webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+.chip.on{background:rgba(255,255,255,.9);color:#2a1a19;box-shadow:none;font-weight:600}
+.chip.upd{background:var(--glacier);color:#1f3550;font-weight:600;box-shadow:none}
+.cheer{position:absolute;z-index:7;left:50%;top:calc(var(--safe-t) + var(--top-x) + 108px);max-width:calc(100% - 40px);padding:11px 18px;border-radius:22px;
+  font-size:15px;font-weight:600;line-height:1.3;text-align:center;color:#2a1a19;background:rgba(255,255,255,.92);box-shadow:0 12px 30px rgba(0,0,0,.3);
+  transform:translate(-50%,-10px) scale(.94);opacity:0;visibility:hidden;transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1),visibility 0s .3s;pointer-events:none}
+.cheer.show{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1)}
+
+/* ---------- objectif atteint ---------- */
+.party{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px 28px calc(var(--safe-b) + 30px);
+  color:#fff;text-align:center;background:rgba(29,18,17,.72);-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);overflow:hidden}
+.party.open{display:flex;animation:fadeIn .3s ease both}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.party .flame{width:76px;height:76px;animation:rise .7s cubic-bezier(.3,1.5,.5,1) .1s both}
+.party-n{font-size:120px;line-height:.9;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums;animation:rise .7s cubic-bezier(.3,1.5,.5,1) .2s both}
+.party-u{font-size:17px;color:rgba(255,255,255,.72);animation:rise .6s ease .32s both}
+.party h2{margin:20px 0 0;font-size:28px;font-weight:600;letter-spacing:-.02em;animation:rise .6s ease .42s both}
+.party p{margin:4px 0 22px;max-width:320px;font-size:16px;line-height:1.45;color:rgba(255,255,255,.82);animation:rise .6s ease .5s both}
+.party .btn{min-width:200px;animation:rise .6s ease .6s both}
+@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.92)}to{opacity:1;transform:none}}
+.party-bits{position:absolute;inset:0;pointer-events:none}
+.party>*:not(.party-bits){position:relative;z-index:1}
+.party-bits i{position:absolute;top:-20px;width:9px;height:15px;border-radius:3px;opacity:0;animation:fall linear forwards}
+@keyframes fall{0%{opacity:0;transform:translateY(0) rotate(0)}8%{opacity:1}100%{opacity:.9;transform:translateY(105vh) rotate(540deg)}}
+
+/* ---------- page d'installation (navigateur) et présentation (app) ---------- */
+.gatep,.intro{position:fixed;inset:0;z-index:55;display:none;flex-direction:column;color:#f3ece9;
+  padding:calc(var(--safe-t) + 18px) 0 calc(var(--safe-b) + 20px);
+  background:radial-gradient(90% 50% at 100% 0%,rgba(196,218,241,.2),rgba(196,218,241,0) 70%),radial-gradient(120% 70% at 0% 100%,#5a3835 0%,#3e2624 46%,#2a1918 100%)}
+html.gate .gatep{display:flex}
+html.gate .top,html.gate #scroll,html.gate .feed,html.gate .tabbar-wrap,html.gate .intro,html.gate .toast{display:none!important}
+html.intro-on .intro{display:flex;animation:fadeIn .4s ease both}
+html.intro-on #scroll,html.intro-on .top,html.intro-on .tabbar-wrap,html.intro-on .feed{visibility:hidden}
+.intro.out{animation:out .45s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes out{to{opacity:0;transform:scale(1.04)}}
+.gate-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 24px 10px}
+.gate-in{max-width:440px;margin:0 auto}
+.appicon{display:block;width:92px;height:92px;border-radius:22px;box-shadow:0 14px 34px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.14)}
+.gatep h1,.slide h1{margin:22px 0 0;font-size:32px;line-height:1.1;font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+.gatep .lead,.slide .lead{margin:10px 0 0;font-size:17px;line-height:1.45;color:rgba(243,236,233,.76)}
+.gatep .seg{margin-top:22px}
+.steps{list-style:none;margin:16px 0 0;padding:0;counter-reset:s;border-radius:24px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.steps li{counter-increment:s;position:relative;display:flex;align-items:center;gap:12px;min-height:62px;padding:12px 16px 12px 58px;font-size:16px;line-height:1.35}
+.steps li+li{box-shadow:0 -1px 0 rgba(255,255,255,.1)}
+.steps li::before{content:counter(s);position:absolute;left:16px;top:50%;width:30px;height:30px;margin-top:-15px;border-radius:50%;display:grid;place-items:center;
+  font-size:15px;font-weight:600;background:var(--glacier);color:#2a1a19}
+.steps li span{flex:1}
+.steps li svg{flex:none;width:26px;height:26px;color:var(--glacier)}
+.steps b{font-weight:600}
+.gate-note{margin:14px 4px 0;font-size:14px;line-height:1.45;color:rgba(243,236,233,.62)}
+.gate-foot{padding:10px 24px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.gate-foot .btn,html[data-dg] .gate-foot .btn{width:100%;max-width:420px}
+.gate-url{margin-top:16px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);font-size:15px;word-break:break-all;
+  -webkit-user-select:all;user-select:all}
+.gatep .btn:not(.primary),.intro .btn:not(.primary){background:rgba(255,255,255,.12);color:#f3ece9;box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.gatep .btn.primary,.intro .btn.primary,.party .btn.primary{background:var(--glacier);color:#2a1a19}
+.gatep .seg,.intro .seg{background:rgba(255,255,255,.1)}
+.gatep .seg button,.intro .seg button{color:#f3ece9}
+.gatep .seg button.on,.intro .seg button.on{background:rgba(255,255,255,.9);color:#2a1a19;box-shadow:none}
+
+.intro-track{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;overscroll-behavior:contain}
+.intro-track::-webkit-scrollbar{display:none}
+.slide{flex:none;width:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:22px 26px 10px}
+.slide-in{max-width:440px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center}
+.pts{list-style:none;margin:24px 0 0;padding:0;display:grid;gap:14px}
+.pts li{display:flex;gap:14px;align-items:flex-start;font-size:16px;line-height:1.4;color:rgba(243,236,233,.86)}
+.pts svg{flex:none;width:26px;height:26px;margin-top:-1px;color:var(--glacier)}
+.pts b{display:block;font-weight:600;color:#fff}
+.inp.big{width:100%;height:58px;margin-top:22px;border-radius:20px;font-size:20px;text-align:left;padding:0 20px;color:#fff;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.inp.big::placeholder{color:rgba(255,255,255,.4)}
+.choices{display:grid;gap:10px;margin-top:22px}
+.choice{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:12px 18px;border:0;border-radius:22px;text-align:left;cursor:pointer;
+  color:#f3ece9;background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);transition:background .2s,box-shadow .2s}
+.choice b{display:block;font-size:17px;font-weight:600}
+.choice span{display:block;margin-top:2px;font-size:14px;color:rgba(243,236,233,.64)}
+.choice i{flex:none;width:24px;height:24px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
+.choice.on{background:rgba(196,218,241,.2);box-shadow:inset 0 0 0 1.5px var(--glacier)}
+.choice.on i{background:var(--glacier);box-shadow:inset 0 0 0 6px var(--glacier),inset 0 0 0 12px #2a1a19}
+.intro-foot{display:flex;flex-direction:column;align-items:center;gap:18px;padding:12px 24px 0}
+.intro-foot .btn,html[data-dg] .intro-foot .btn{width:100%;max-width:420px}
+.intro-dots{display:flex;gap:6px}
+.intro-dots i{width:7px;height:7px;border-radius:4px;background:rgba(255,255,255,.3);transition:width .35s cubic-bezier(.2,.8,.2,1),background .35s}
+.intro-dots i.on{width:22px;background:var(--glacier)}
+
+/* ---------- toast ---------- */
+.toast{position:fixed;left:16px;right:16px;bottom:calc(var(--safe-b) + 86px);z-index:50;max-width:520px;margin:0 auto;
+  display:flex;align-items:center;gap:12px;padding:10px 18px;min-height:56px;border-radius:24px;
+  background:var(--glass);-webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
+  box-shadow:inset 0 0 0 1px var(--glass-line),0 12px 34px rgba(0,0,0,.18);
+  opacity:0;transform:translateY(16px) scale(.96);visibility:hidden;transition:opacity .25s,transform .3s cubic-bezier(.2,.85,.25,1),visibility 0s .3s}
+.toast.show{opacity:1;transform:none;visibility:visible;transition:opacity .25s,transform .3s cubic-bezier(.2,.85,.25,1)}
+.toast p{flex:1;margin:0;font-size:15px;line-height:1.35}
+
+/* ---------- barre d'onglets ---------- */
+.tabbar-wrap{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:0 16px max(8px, calc(var(--safe-b) - 6px));pointer-events:none}
+.tab-row{display:flex;align-items:center;gap:10px;max-width:420px;margin:0 auto;pointer-events:auto}
+.tab-row>.seg.tabbar,.tab-row>.dg-host{flex:1;min-width:0}
+
+/* ---------- composants d'origine (repli sans glass-kit.js) ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 18px;border:0;border-radius:22px;
+  background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
+  box-shadow:inset 0 0 0 1px var(--glass-line);color:var(--ink);font:600 15px/1 var(--font);cursor:pointer;white-space:nowrap}
+.btn.ib{width:44px;padding:0}
+.btn svg{width:22px;height:22px}
+.btn.primary{background:var(--accent);color:var(--on-accent);box-shadow:none}
+html[data-dg] .btn.primary{color:var(--on-accent)}
+.btn.danger{color:var(--danger)}
+.btn.big{height:54px;border-radius:27px;font-size:16px}
+.btn:active{transform:scale(.96)}
+.btn[disabled]{opacity:.5;pointer-events:none}
+html.feed-on .top .btn{background:rgba(40,26,25,.4);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+
+.seg{display:inline-flex;padding:3px;border-radius:14px;background:var(--fill)}
+.seg button{border:0;background:none;padding:9px 14px;border-radius:11px;font:600 14px/1 var(--font);color:var(--ink);cursor:pointer}
+.seg button.on{background:#fff;color:#000;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+html[data-theme="dark"] .seg button.on{background:rgba(255,255,255,.2);color:#fff;box-shadow:none}
+.seg.tabbar{display:flex;width:100%;gap:2px;padding:5px;border-radius:31px;background:var(--glass);
+  -webkit-backdrop-filter:blur(26px) saturate(1.8);backdrop-filter:blur(26px) saturate(1.8);
+  box-shadow:inset 0 0 0 1px var(--glass-line),0 10px 32px rgba(0,0,0,.14)}
+.seg.tabbar button span{display:none}
+.seg.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:52px;padding:0 2px;border-radius:26px;
+  font:500 11px/1 var(--font);color:var(--ink2);background:none;box-shadow:none}
+.seg.tabbar button svg{width:27px;height:27px}
+.seg.tabbar button.on{color:var(--accent);background:var(--sel)}
+html.feed-on .seg.tabbar{background:rgba(40,26,25,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 10px 32px rgba(0,0,0,.3)}
+html.feed-on .seg.tabbar button{color:rgba(255,255,255,.66)}
+html.feed-on .seg.tabbar button.on{color:#fff;background:rgba(255,255,255,.18)}
+
+.sw{position:relative;display:inline-block;width:51px;height:31px;flex:none}
+.sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:2;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:20px;background:rgba(120,128,142,.38);transition:background .2s}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.25);transition:transform .2s}
+.sw input:checked+i{background:var(--accent)}
+.sw input:checked+i::after{transform:translateX(20px)}
+
+/* ---------- feuille des réglages ---------- */
+.sheet-back{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.36);opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.sheet-back.open{opacity:1;visibility:visible;transition:opacity .35s}
+.sheet{position:fixed;left:0;right:0;bottom:0;top:calc(var(--safe-t) + var(--top-x) + 10px);z-index:31;border-radius:30px 30px 0 0;max-width:680px;margin:0 auto;
+  background:var(--sheet-bg);box-shadow:0 -10px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;
+  transform:translateY(104%);visibility:hidden;transition:transform .42s cubic-bezier(.2,.85,.25,1),visibility 0s .42s}
+.sheet.open{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.2,.85,.25,1)}
+.sheet:focus{outline:none}
+.sheet.drag{transition:none}
+.sheet-bar{flex:none;position:relative;display:flex;align-items:center;justify-content:flex-end;height:64px;padding:0 16px;touch-action:none}
+.sheet-bar::before{content:"";position:absolute;top:7px;left:50%;width:38px;height:5px;margin-left:-19px;border-radius:3px;background:var(--hair)}
+.sheet-title{position:absolute;left:0;right:0;text-align:center;font-weight:600;font-size:17px;pointer-events:none}
+.sheet-scroll{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:4px 16px calc(var(--safe-b) + 36px)}
+.group-title{margin:22px 14px 8px;font-size:14px;font-weight:600;color:var(--ink2)}
+.group-title:first-child{margin-top:6px}
+.spin{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--hair);border-top-color:var(--accent);animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cl{display:block;padding:14px 18px}
+.cl-h{display:flex;align-items:baseline;gap:10px}
+.cl-h b{font-size:16px;font-weight:600}.cl-h span{font-size:13px;color:var(--ink2)}
+.cl ul{margin:8px 0 0;padding-left:18px;font-size:14.5px;line-height:1.45;color:var(--ink2)}
+.credit{margin:26px 0 4px;text-align:center;font-size:13px;color:var(--ink2)}
+.banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 18px;margin:8px auto 6px;max-width:620px;border-radius:24px;
+  background:var(--card);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 0 0 1px var(--glass-line)}
+.banner b{display:block;font-size:15px;font-weight:600}
+.banner span{font-size:13px;color:var(--ink2)}
+
+/* bande iOS : plus de marge d’indicateur quand la vue web est raccourcie */
+html{overflow-x:hidden}
+html.cut{--safe-b:0px;min-height:calc(100% + var(--gap,0px))}
+
+@media (max-height:700px){
+  .fc-t{font-size:22px}.fc-t.xl{font-size:30px}.fc-x{font-size:15.5px}.opt{min-height:46px;font-size:15.5px}.fc-opts.two .opt{min-height:50px}
+  .fc-body{padding:16px 16px 16px}.fc-opts{gap:7px;margin-top:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .page{animation:none}
+  .sheet,.sheet-back,.toast{transition:none!important}
+  .party-bits{display:none}
+}
+
+/* ============================================================
+   Habillage Liquid Glass Kit
+   ============================================================ */
+html[data-dg] .dg-orig{display:none!important}
+.dg-host{display:inline-flex;align-items:center;vertical-align:middle;max-width:100%}
+.dg-host.dg-sw{flex:none}
+.dg-host.dg-range{display:block;flex:1;min-width:0;width:100%}
+.dg-host.dg-seg{min-width:0}
+.dg-host.dg-seg.dg-full{display:flex;width:100%}
+.dg-host.dg-seg.dg-full>.lg-track{width:100%}
+.dg-host.dg-icons .lg-nav__label{display:none}
+.dg-svg{display:inline-grid;place-items:center}
+.dg-svg svg{width:19px;height:19px;flex:none}
+html[data-dg] .lg-button{font-size:var(--dg-fs,16px);font-weight:var(--dg-fw,500);letter-spacing:0}
+html[data-dg] .lg-button:not([data-icon-only]){padding-inline:var(--dg-pad,18px)}
+.lg-button[disabled]{opacity:.5}
+html[data-theme="dark"]{--lg-rim-opacity:.3;--lg-glow:rgb(255 255 255 / .06);--lg-lens-ring:rgb(255 255 255 / .14);--lg-lens-edge:rgb(255 255 255 / .06);--lg-selection-lens-edge:rgb(255 255 255 / .13);--lg-edge:rgb(255 255 255 / .05)}
+/* zones toujours sombres (fil, installation, présentation, fête) : le verre y garde ses réglages sombres, même en thème clair */
+html.feed-on .tabbar-wrap,html.feed-on .top,.gatep,.intro,.party{--accent:#c4daf1;--on-accent:#2a1a19;
+  --lg-fill:rgb(48 34 33 / .5);--lg-navigation-fill:rgb(48 34 33 / .5);--lg-fg:rgb(255 255 255 / .96);
+  --lg-rim-opacity:.3;--lg-glow:rgb(255 255 255 / .06);--lg-lens-ring:rgb(255 255 255 / .14);--lg-lens-edge:rgb(255 255 255 / .06);--lg-selection-lens-edge:rgb(255 255 255 / .13);--lg-edge:rgb(255 255 255 / .05)}
+.tabbar-wrap .dg-seg .lg-track{--lg-item-h:52px;--lg-pad:5px;--lg-item-w:0px;letter-spacing:0}
+.tabbar-wrap .dg-seg .lg-track__item{padding:0 2px}
+.tabbar-wrap .dg-seg .lg-nav__icon{display:grid;place-items:center;width:28px;height:28px}
+.tabbar-wrap .dg-seg .dg-svg,.tabbar-wrap .dg-seg .dg-svg svg{width:27px;height:27px}
+.tabbar-wrap .dg-seg [aria-selected="true"] .dg-svg{color:var(--accent)}
+html.feed-on .tabbar-wrap .dg-seg{color:#fff}
+html.feed-on .tabbar-wrap .dg-seg [aria-selected="true"] .dg-svg{color:var(--glacier)}
+.tabbar-wrap .dg-host,.seg.tabbar{position:relative}
+.tabbar-wrap .dg-host::after,.seg.tabbar::after{content:"";position:absolute;inset:0;border-radius:999px;padding:1px;pointer-events:none;z-index:3;
+  background:linear-gradient(165deg,rgba(255,255,255,.95),rgba(255,255,255,.2) 26%,rgba(255,255,255,0) 52%,rgba(255,255,255,.12) 78%,rgba(255,255,255,.55));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+html[data-theme="dark"] .tabbar-wrap .dg-host::after,html[data-theme="dark"] .seg.tabbar::after,html.feed-on .tabbar-wrap .dg-host::after,html.feed-on .seg.tabbar::after{
+  background:linear-gradient(165deg,rgba(255,255,255,.5),rgba(255,255,255,.1) 26%,rgba(255,255,255,0) 52%,rgba(255,255,255,.05) 78%,rgba(255,255,255,.26))}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"></div>
+
+<!-- ======================= Navigateur : comment installer l'app ======================= -->
+<section class="gatep" id="gate" aria-label="Installer Révision">
+  <div class="gate-scroll"><div class="gate-in">
+    <img class="appicon" id="gateIcon" src="icon-192.png?v=1" alt="" width="92" height="92">
+    <h1 id="gateTitle">Installe Révision sur ton téléphone</h1>
+    <p class="lead" id="gateLead">Révision s’ouvre depuis ton écran d’accueil, comme n’importe quelle app. Trente secondes, sans passer par un store.</p>
+    <div class="seg" id="gateSeg" data-glass-skip aria-label="Ton téléphone">
+      <button type="button" data-v="ios">iPhone</button><button type="button" data-v="android">Android</button>
+    </div>
+    <ol class="steps" id="gateSteps"></ol>
+    <p class="gate-note" id="gateNote"></p>
+    <div class="gate-url" id="gateUrl" hidden></div>
+  </div></div>
+  <div class="gate-foot"><button class="btn primary big" id="gateInstall" hidden>Installer Révision</button></div>
+</section>
+
+<!-- ======================= App : présentation (une seule fois) ======================= -->
+<section class="intro" id="intro" role="dialog" aria-modal="true" aria-label="Bienvenue dans Révision" aria-hidden="true">
+  <div class="intro-track" id="introTrack">
+    <div class="slide"><div class="slide-in">
+      <img class="appicon" src="icon-192.png?v=1" alt="" width="92" height="92">
+      <h1>L’histoire-géo du bac pro, une carte à la fois.</h1>
+      <ul class="pts">
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="3"/><path d="M12 15V9m0 0-2.5 2.5M12 9l2.5 2.5"/></svg><div><b>Tu fais défiler</b>Une notion ou une question par écran, sur tout le programme de terminale.</div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-1.6.6-2.8 1.5-3.8.3 1.3 1 2 2 2.300C10 9 10.500 6 12 3Z"/></svg><div><b>Tu tiens ta série</b>Quelques cartes par jour suffisent pour garder la flamme.</div></li>
+        <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 13.700-5.600M20 4v4h-4M20 12a8 8 0 0 1-13.700 5.600M4 20v-4h4"/></svg><div><b>Tes erreurs reviennent</b>Une carte ratée repasse un peu plus loin, jusqu’à ce qu’elle rentre.</div></li>
+      </ul>
+    </div></div>
+    <div class="slide"><div class="slide-in">
+      <h1>Comment tu t’appelles ?</h1>
+      <p class="lead">Pour t’encourager par ton prénom. Tu peux aussi laisser vide.</p>
+      <input class="inp big" id="obName" type="text" inputmode="text" autocomplete="given-name" autocapitalize="words" maxlength="24" placeholder="Ton prénom" enterkeyhint="done">
+    </div></div>
+    <div class="slide"><div class="slide-in">
+      <h1>Ton objectif par jour</h1>
+      <p class="lead">Atteins-le pour faire grandir ta série. Tu pourras le changer dans les réglages.</p>
+      <div class="choices" id="obGoal">
+        <button type="button" class="choice" data-v="5"><div><b>5 cartes</b><span>Deux minutes, entre deux cours</span></div><i></i></button>
+        <button type="button" class="choice" data-v="10"><div><b>10 cartes</b><span>Cinq minutes, le bon rythme</span></div><i></i></button>
+        <button type="button" class="choice" data-v="20"><div><b>20 cartes</b><span>Dix minutes, mode sérieux</span></div><i></i></button>
+      </div>
+    </div></div>
+  </div>
+  <div class="intro-foot">
+    <div class="intro-dots" id="introDots"></div>
+    <button class="btn primary big" id="introNext">Suivant</button>
+  </div>
+</section>
+
+<!-- ======================= Barre du haut ======================= -->
+<header class="top" id="top">
+  <div class="top-title" id="topTitle"></div>
+  <button class="btn ib" id="btnSettings" aria-label="Réglages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.400 13.500a7.600 7.600 0 0 0 0-3l1.800-1.400-1.800-3.100-2.100.8a7.600 7.600 0 0 0-2.600-1.500L14.300 3h-3.600l-.4 2.300a7.600 7.600 0 0 0-2.600 1.500l-2.100-.8-1.800 3.100 1.800 1.400a7.600 7.600 0 0 0 0 3l-1.800 1.400 1.800 3.100 2.100-.8a7.600 7.600 0 0 0 2.600 1.500l.4 2.300h3.600l.4-2.300a7.600 7.600 0 0 0 2.600-1.500l2.100.8 1.800-3.100Z"/></svg></button>
+</header>
+
+<!-- ======================= Réviser : le fil ======================= -->
+<section class="feed" id="page-feed" aria-label="Réviser">
+  <div class="feed-list" id="feedList"></div>
+  <div class="hud">
+    <div class="hud-row">
+      <button type="button" class="pill" id="pillStreak" aria-label="Série"><span id="pillFlame"></span><span class="num" id="pillStreakN">0</span></button>
+      <button type="button" class="pill" id="pillGoal" aria-label="Objectif du jour">
+        <svg class="ring" viewBox="0 0 24 24"><circle class="tr" cx="12" cy="12" r="9"/><circle class="pg" id="ringPg" cx="12" cy="12" r="9" stroke-dasharray="56.550" stroke-dashoffset="56.550"/></svg>
+        <span class="num" id="pillGoalN">0/10</span>
+      </button>
+      <button type="button" class="pill dl" id="pillDl" aria-label="Téléchargement des images" hidden>
+        <span class="ico"><svg class="ring" viewBox="0 0 24 24"><circle class="tr" cx="12" cy="12" r="9"/><circle class="pg" id="dlPg" cx="12" cy="12" r="9" stroke-dasharray="56.550" stroke-dashoffset="56.550"/></svg><span id="dlIco" style="display:grid"></span></span>
+        <span class="num" id="dlN">0/0</span>
+      </button>
+    </div>
+    <div class="chips" id="feedChips">
+      <button type="button" class="chip upd" id="chipUpd" hidden>Mise à jour</button>
+      <button type="button" class="chip" data-v="a">Tout</button>
+      <button type="button" class="chip" data-v="h">Histoire</button>
+      <button type="button" class="chip" data-v="g">Géographie</button>
+      <button type="button" class="chip" data-v="e">Mes erreurs</button>
+      <button type="button" class="chip" data-v="f">Favoris</button>
+    </div>
+  </div>
+  <div class="cheer" id="cheer" role="status" aria-live="polite"></div>
+</section>
+
+<main id="scroll">
+  <div class="banner" id="banner" hidden>
+    <div><b>Mise à jour disponible</b><span id="bannerSub"></span></div>
+    <button class="btn primary" id="btnBanner">Installer</button>
+  </div>
+
+  <!-- ======================= Progrès ======================= -->
+  <section class="page" id="page-progress" role="tabpanel" aria-label="Progrès" hidden>
+    <p class="kicker" id="progKicker"></p>
+    <h1 class="large">Progrès</h1>
+    <div class="card">
+      <div class="streak">
+        <div class="streak-n num" id="streakN">0</div>
+        <div class="streak-l"><b id="streakT"></b><span id="streakS"></span></div>
+        <span id="streakFlame"></span>
+      </div>
+      <div class="week" id="week"></div>
+    </div>
+    <div class="card goal">
+      <div class="goal-h"><b>Aujourd’hui</b><span class="num" id="goalTxt"></span></div>
+      <div class="bar"><i id="goalBar" style="width:0%"></i></div>
+    </div>
+    <div class="tiles">
+      <div class="card tile"><b class="num" id="stCards">0</b><span>cartes révisées</span></div>
+      <div class="card tile"><b class="num" id="stRate">—</b><span>de bonnes réponses</span></div>
+      <div class="card tile"><b class="num" id="stBest">0</b><span id="stBestL">jours, ta meilleure série</span></div>
+      <div class="card tile"><b class="num" id="stJok">0</b><span id="stJokL">jokers en réserve</span></div>
+    </div>
+    <h2 class="sec">Maîtrise par thème</h2>
+    <p class="sec-sub">La part des questions dont ta dernière réponse était juste.</p>
+    <div class="group" id="mastery"></div>
+  </section>
+
+  <!-- ======================= Favoris ======================= -->
+  <section class="page" id="page-favs" role="tabpanel" aria-label="Favoris" hidden>
+    <p class="kicker" id="favKicker"></p>
+    <h1 class="large">Favoris</h1>
+    <div class="group" id="favList"></div>
+  </section>
+</main>
+
+<nav class="tabbar-wrap" id="tabwrap" aria-label="Navigation principale">
+  <div class="tab-row"><div class="seg tabbar" id="tabbar" data-glass-full aria-label="Sections"></div></div>
+</nav>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><p id="toastT"></p></div>
+
+<!-- objectif du jour atteint -->
+<section class="party" id="party" role="dialog" aria-modal="true" aria-label="Objectif atteint" aria-hidden="true">
+  <div class="party-bits" id="partyBits" aria-hidden="true"></div>
+  <span id="partyFlame"></span>
+  <div class="party-n num" id="partyN">1</div>
+  <div class="party-u" id="partyU">jour de suite</div>
+  <h2 id="partyT">Objectif atteint</h2>
+  <p id="partyP"></p>
+  <button class="btn primary big" id="partyOk">Continuer</button>
+</section>
+
+<!-- ======================= Réglages ======================= -->
+<div class="sheet-back" id="sheetBack"></div>
+<section class="sheet" id="settings" tabindex="-1" role="dialog" aria-modal="true" aria-label="Réglages" aria-hidden="true">
+  <div class="sheet-bar" id="sheetBar">
+    <div class="sheet-title">Réglages</div>
+    <button class="btn primary" id="btnClose">Terminé</button>
+  </div>
+  <div class="sheet-scroll" id="sheetScroll">
+
+    <h3 class="group-title">Objectif</h3>
+    <div class="group">
+      <div class="row stack">
+        <div class="row-l"><div class="row-t">Cartes par jour</div><div class="row-s">Le nombre de cartes à faire pour valider ta journée</div></div>
+        <div class="seg" id="goalSeg" data-glass-full aria-label="Objectif par jour"><button data-v="5">5</button><button data-v="10">10</button><button data-v="20">20</button></div>
+      </div>
+    </div>
+
+    <h3 class="group-title">Données</h3>
+    <div class="group">
+      <div class="row"><div class="row-l"><div class="row-t">Sur cet appareil</div><div class="row-s" id="dataInfo"></div><div class="row-s" id="phInfo"></div></div></div>
+      <div class="row actions">
+        <button class="btn" id="btnExport">Exporter</button>
+        <button class="btn" id="btnImport">Importer</button>
+        <button class="btn danger" id="btnReset">Tout effacer</button>
+        <input type="file" id="fileImport" accept="application/json,.json" hidden>
+      </div>
+    </div>
+
+    <h3 class="group-title">Mise à jour</h3>
+    <div class="group">
+      <div class="row">
+        <div class="row-l"><div class="row-t" id="updTitle">Mises à jour</div><div class="row-s" id="updSub"></div></div>
+        <span class="spin" id="updSpin" hidden></span>
+      </div>
+      <div class="row actions">
+        <button class="btn" id="btnCheck">Rechercher une mise à jour</button>
+        <button class="btn primary" id="btnInstall" hidden>Installer</button>
+      </div>
+    </div>
+
+    <h3 class="group-title">À propos</h3>
+    <div class="group">
+      <div class="row"><div class="row-l"><div class="row-t">Révision</div><div class="row-s">Programme de terminale bac pro : histoire et géographie. Tes données restent sur ton téléphone.</div><div class="row-s" id="scrLine" style="margin-top:6px;opacity:.7"></div></div><div class="row-v" id="verAbout"></div></div>
+      <div class="row actions"><button class="btn" id="btnIntro">Revoir la présentation</button><button class="btn" id="btnGate" hidden>Réafficher la page d’installation</button></div>
+    </div>
+    <p class="credit">App développée avec Claude - AH Studio - 2026</p>
+  </div>
+</section>
+<script>
+/* ============================================================
+   Révision — logique
+   ============================================================ */
+(function(){
+'use strict';
+
+const APP_VERSION = '0.3.0';          // ← à changer à chaque version (et VERSION dans sw.js)
+/* ⚠ clés propres à cette app : sur GitHub Pages, toutes tes apps partagent le même stockage (même domaine) */
+const SETTINGS_KEY = 'revbac.settings', DATA_KEY = 'revbac.data';
+const GATE = !window.__installed;     // navigateur : on n’affiche que la page d’installation
+
+/* ---------- Liquid Glass Kit ---------- */
+window.GLASS_KIT_OPTIONS = { buttons:'.btn', segs:'.seg', switches:'.sw', ranges:'input[type=range][data-glass-range]', skip:'[data-glass-skip]', onClass:'on', accent:'var(--accent)' };
+window.GLASS_KIT_VERSION = '1';
+window.GLASS_KIT_ENABLED = ()=>true;   // toujours actif : plus de réglage
+
+/* ============================================================
+   CARTES — terminale bac pro, histoire-géographie.
+   Calées sur le programme officiel (BO spécial n° 1 du 6 février 2020) : ses 4 thèmes, ses repères et ses notions et mots-clés.
+   Une carte = { id, th, k, t, x, … , ph }
+     th : identifiant du thème (voir THEMES ; m : 'h' histoire, 'g' géographie ; n : nom complet ; s : nom court affiché sur la carte)
+     k  : 'fiche' (notion à lire)            → t titre, x texte
+          'qcm'   (une bonne réponse)        → t question, o [choix], a index du bon choix, x explication
+          'vf'    (vrai ou faux)             → t affirmation, a true / false, x explication
+          'flip'  (carte à retourner)        → t recto, x verso
+     ph : mots-clés envoyés à la recherche de Wikipédia pour la photo (facultatif ; sans ph, la carte garde son motif)
+   ⚠ ne jamais réutiliser un id pour une autre carte : la progression est enregistrée par id.
+   ============================================================ */
+const THEMES = {
+  h1:{ lv:'t', m:'h', n:'Le jeu des puissances depuis 1945', s:'Le jeu des puissances' },
+  h2:{ lv:'t', m:'h', n:'Vivre en France en démocratie depuis 1945', s:'La France en démocratie' },
+  g1:{ lv:'t', m:'g', n:'L’accès aux ressources' },
+  g2:{ lv:'t', m:'g', n:'Les sociétés et les risques' }
+};
+const CARDS = [
+  /* ===== Histoire, thème 1 : Le jeu des puissances dans les relations internationales depuis 1945 ===== */
+  { id:'h1-01', th:'h1', k:'fiche', t:'La guerre froide', x:'De 1947 à 1991, les États-Unis et l’URSS s’affrontent sans jamais se faire la guerre directement : deux idéologies, deux blocs, une course aux armements et des conflits par pays interposés.', ph:'Guerre froide' },
+  { id:'h1-02', th:'h1', k:'qcm', t:'Quelles dates encadrent la guerre froide ?', o:['1939-1945','1947-1991','1950-1953','1989-2001'], a:1, x:'De 1947, quand la rupture entre les deux camps devient officielle, à 1991, quand l’URSS disparaît.' },
+  { id:'h1-03', th:'h1', k:'flip', t:'Une superpuissance', x:'Un État capable de peser partout dans le monde et dans tous les domaines : armée, économie, technologie, culture, idées. Pendant la guerre froide, il y en a deux : les États-Unis et l’URSS.', ph:'Superpuissance' },
+  { id:'h1-04', th:'h1', k:'fiche', t:'L’équilibre de la terreur', x:'Les deux superpuissances possèdent l’arme nucléaire. Chacune sait qu’une attaque entraînerait sa propre destruction : la peur empêche la guerre directe.', ph:'Arme nucléaire' },
+  { id:'h1-05', th:'h1', k:'vf', t:'Pendant la guerre froide, les armées des États-Unis et de l’URSS se sont affrontées directement.', a:false, x:'Jamais directement. Elles s’opposent par pays interposés, comme en Corée ou au Vietnam, et par la propagande.' },
+  { id:'h1-06', th:'h1', k:'flip', t:'La propagande', x:'Tous les moyens utilisés pour convaincre une population : affiches, films, radio, discours. Chaque bloc glorifie son modèle et présente l’autre comme une menace.', ph:'Propagande' },
+  { id:'h1-07', th:'h1', k:'qcm', t:'Quels pays deviennent indépendants en 1947 ?', o:['L’Inde et le Pakistan','L’Algérie et le Maroc','Le Vietnam et le Laos','Le Congo et le Sénégal'], a:0, x:'L’Inde et le Pakistan, qui se séparent du Royaume-Uni. C’est le début de la grande vague de décolonisation.', ph:'Partition des Indes' },
+  { id:'h1-08', th:'h1', k:'flip', t:'La décolonisation', x:'Le processus par lequel les colonies deviennent des États indépendants. Il se déroule surtout entre 1945 et les années 1960, par la négociation ou par la guerre.', ph:'Décolonisation' },
+  { id:'h1-09', th:'h1', k:'qcm', t:'Que se passe-t-il le 1ᵉʳ octobre 1949 ?', o:['Mao proclame la République populaire de Chine','L’URSS envahit la Corée','L’Inde devient indépendante','L’ONU est créée'], a:0, x:'Les communistes de Mao Zedong prennent le pouvoir : le pays le plus peuplé du monde bascule dans le camp communiste.', ph:'Mao Zedong' },
+  { id:'h1-10', th:'h1', k:'qcm', t:'En quelle année l’OTAN est-elle créée ?', o:['1945','1949','1957','1962'], a:1, x:'En 1949. Cette alliance militaire, dirigée par les États-Unis, assure la défense de l’Europe de l’Ouest.', ph:'Organisation du traité de l’Atlantique nord' },
+  { id:'h1-11', th:'h1', k:'qcm', t:'Quand se déroule la guerre de Corée ?', o:['1947-1949','1950-1953','1954-1962','1965-1975'], a:1, x:'De 1950 à 1953. Le Nord communiste, soutenu par la Chine et l’URSS, affronte le Sud soutenu par les États-Unis. La Corée reste coupée en deux.', ph:'Guerre de Corée' },
+  { id:'h1-12', th:'h1', k:'flip', t:'La conférence de Bandung', x:'1955, en Indonésie : 29 pays d’Asie et d’Afrique condamnent la colonisation et refusent de se ranger derrière l’un des deux blocs.', ph:'Conférence de Bandung' },
+  { id:'h1-13', th:'h1', k:'fiche', t:'Le non-alignement', x:'Le choix de ne suivre ni les États-Unis ni l’URSS. Il est porté par des dirigeants comme Nehru (Inde), Nasser (Égypte) et Tito (Yougoslavie).', ph:'Mouvement des non-alignés' },
+  { id:'h1-14', th:'h1', k:'qcm', t:'Que crée le traité de Rome, en 1957 ?', o:['L’ONU','L’OTAN','La Communauté économique européenne','L’euro'], a:2, x:'La CEE : un marché commun entre six pays, l’ancêtre de l’Union européenne.', ph:'Traité de Rome' },
+  { id:'h1-15', th:'h1', k:'vf', t:'La Communauté économique européenne est fondée par six pays.', a:true, x:'La France, l’Allemagne de l’Ouest, l’Italie, la Belgique, les Pays-Bas et le Luxembourg.' },
+  { id:'h1-16', th:'h1', k:'flip', t:'La crise de Cuba', x:'Octobre 1962 : l’URSS installe des missiles à Cuba, à portée des États-Unis. Kennedy et Khrouchtchev finissent par négocier. Le monde n’a jamais été aussi près d’une guerre nucléaire.', ph:'Crise des missiles de Cuba' },
+  { id:'h1-17', th:'h1', k:'flip', t:'Le traité de l’Élysée', x:'1963 : de Gaulle et le chancelier Adenauer scellent la réconciliation entre la France et l’Allemagne, dix-huit ans après la guerre.', ph:'Traité de l’Élysée' },
+  { id:'h1-18', th:'h1', k:'qcm', t:'Que change l’année 1971 pour la Chine populaire ?', o:['Elle devient membre permanent du Conseil de sécurité de l’ONU','Elle rejoint l’OTAN','Elle obtient l’arme nucléaire','Elle adopte le capitalisme'], a:0, x:'Elle prend à l’ONU le siège occupé jusque-là par Taïwan, avec le droit de veto. Elle compte désormais sur la scène mondiale.', ph:'Conseil de sécurité des Nations unies' },
+  { id:'h1-19', th:'h1', k:'fiche', t:'L’ONU', x:'Créée en 1945 pour maintenir la paix. Son Conseil de sécurité compte cinq membres permanents qui ont un droit de veto : pendant la guerre froide, ce veto la bloque souvent.', ph:'Siège des Nations unies' },
+  { id:'h1-20', th:'h1', k:'flip', t:'Les accords d’Helsinki', x:'1975 : 35 États, dont les États-Unis et l’URSS, reconnaissent les frontières de l’Europe et s’engagent à respecter les droits de l’homme. C’est le sommet de la détente.', ph:'Accords d’Helsinki' },
+  { id:'h1-21', th:'h1', k:'qcm', t:'Quand le mur de Berlin tombe-t-il ?', o:['13 août 1961','9 novembre 1989','3 octobre 1990','25 décembre 1991'], a:1, x:'Le 9 novembre 1989. Construit en 1961, il coupait la ville en deux. Sa chute annonce la fin du bloc communiste.', ph:'Chute du mur de Berlin' },
+  { id:'h1-22', th:'h1', k:'vf', t:'L’URSS disparaît en 1991.', a:true, x:'Elle est dissoute en décembre 1991. La guerre froide est finie, les États-Unis restent la seule superpuissance.', ph:'Dislocation de l’URSS' },
+  { id:'h1-23', th:'h1', k:'qcm', t:'Qu’est-ce que l’opération « Tempête du désert », en 1991 ?', o:['La première guerre du Golfe','La guerre du Vietnam','La crise de Cuba','La guerre de Corée'], a:0, x:'Une coalition menée par les États-Unis, avec l’accord de l’ONU, chasse l’armée irakienne du Koweït qu’elle avait envahi.', ph:'Guerre du Golfe' },
+  { id:'h1-24', th:'h1', k:'qcm', t:'En quelle année ont lieu les attentats terroristes contre les États-Unis ?', o:['1991','1995','2001','2005'], a:2, x:'Le 11 septembre 2001. Ils montrent que la première puissance mondiale peut être frappée sur son sol par un acteur qui n’est pas un État.' },
+  { id:'h1-25', th:'h1', k:'flip', t:'Une puissance régionale', x:'Un État qui pèse fortement sur sa région du monde sans dominer la planète. Depuis les années 1990, plusieurs s’affirment : le monde devient multipolaire.' },
+
+  /* ===== Histoire, thème 2 : Vivre en France en démocratie depuis 1945 ===== */
+  { id:'h2-01', th:'h2', k:'qcm', t:'En quelle année les Françaises obtiennent-elles le droit de vote ?', o:['1936','1944','1958','1974'], a:1, x:'En 1944 : elles deviennent électrices et éligibles. Elles votent pour la première fois en 1945.', ph:'Droit de vote des femmes en France' },
+  { id:'h2-02', th:'h2', k:'flip', t:'L’État-providence', x:'Un État qui protège les habitants contre les risques de la vie : maladie, accident, chômage, vieillesse. La Sécurité sociale, créée en 1945, en est le pilier.', ph:'Sécurité sociale en France' },
+  { id:'h2-03', th:'h2', k:'flip', t:'La démocratie libérale', x:'Un régime qui garantit les libertés (expression, presse, réunion), des élections libres, plusieurs partis et la séparation des pouvoirs.' },
+  { id:'h2-04', th:'h2', k:'flip', t:'La démocratie sociale', x:'Une démocratie qui ajoute des droits sociaux aux droits politiques : protection sociale, droit de se syndiquer, droit de grève. Elle s’affirme en 1944-1946.' },
+  { id:'h2-05', th:'h2', k:'flip', t:'Le plan Marshall', x:'À partir de 1947, une aide financière des États-Unis pour reconstruire l’Europe de l’Ouest après la guerre. La France en bénéficie pour se moderniser.', ph:'Plan Marshall' },
+  { id:'h2-06', th:'h2', k:'qcm', t:'Que crée la loi de 1950 ?', o:['Le salaire minimum garanti (SMIG)','Les congés payés','La semaine de 35 heures','Le revenu minimum d’insertion'], a:0, x:'Le salaire minimum interprofessionnel garanti : aucun salarié ne peut être payé en dessous. Il est devenu le SMIC en 1970.' },
+  { id:'h2-07', th:'h2', k:'qcm', t:'Quand se déroule la guerre d’indépendance de l’Algérie ?', o:['1946-1954','1954-1962','1958-1968','1962-1968'], a:1, x:'De 1954 à 1962. Elle provoque une crise politique qui emporte la IVᵉ République en 1958.', ph:'Guerre d’Algérie' },
+  { id:'h2-08', th:'h2', k:'flip', t:'Les accords d’Évian', x:'Signés le 18 mars 1962, ils mettent fin à la guerre d’Algérie. L’Algérie devient indépendante en juillet 1962.', ph:'Accords d’Évian' },
+  { id:'h2-09', th:'h2', k:'vf', t:'La Tunisie et le Maroc deviennent indépendants en 1956.', a:true, x:'Oui, par la négociation. En Indochine puis en Algérie, la décolonisation passe au contraire par la guerre.' },
+  { id:'h2-10', th:'h2', k:'qcm', t:'En quelle année la Vᵉ République est-elle proclamée ?', o:['1946','1958','1962','1968'], a:1, x:'En 1958, au retour au pouvoir du général de Gaulle. La nouvelle Constitution renforce le président.', ph:'Charles de Gaulle' },
+  { id:'h2-11', th:'h2', k:'fiche', t:'La Constitution', x:'Le texte qui fixe les règles du jeu politique : qui décide, qui vote les lois, qui contrôle. Celle de 1958 donne un rôle central au président de la République.', ph:'Constitution française du 4 octobre 1958' },
+  { id:'h2-12', th:'h2', k:'vf', t:'Depuis 1962, le président de la République est élu au suffrage universel direct.', a:true, x:'Les Français l’ont décidé par référendum en 1962. La première élection de ce type a lieu en 1965.', ph:'Palais de l’Élysée' },
+  { id:'h2-13', th:'h2', k:'fiche', t:'Les « Trente Glorieuses »', x:'De 1945 à 1975 environ : trente années de forte croissance, de plein emploi et de hausse du niveau de vie. L’expression vient de l’économiste Jean Fourastié.', ph:'Trente Glorieuses' },
+  { id:'h2-14', th:'h2', k:'flip', t:'La société de consommation', x:'Une société où l’on achète bien plus que le nécessaire : voiture, télévision, électroménager. Elle s’installe avec les supermarchés, la publicité et le crédit.', ph:'Société de consommation' },
+  { id:'h2-15', th:'h2', k:'flip', t:'Mai 1968', x:'Une révolte des étudiants, puis la plus grande grève ouvrière du siècle. La jeunesse réclame plus de libertés, les salariés obtiennent des hausses de salaire.', ph:'Mai 68' },
+  { id:'h2-16', th:'h2', k:'qcm', t:'À quel âge peut-on voter à partir de 1974 ?', o:['16 ans','18 ans','20 ans','21 ans'], a:1, x:'18 ans, au lieu de 21. La réforme est voulue par le président Valéry Giscard d’Estaing.' },
+  { id:'h2-17', th:'h2', k:'qcm', t:'Que permet la loi Veil, en 1975 ?', o:['L’interruption volontaire de grossesse','Le droit de vote des femmes','Le divorce','L’égalité des salaires'], a:0, x:'Elle autorise l’IVG. Elle est défendue par Simone Veil, ministre de la Santé.', ph:'Simone Veil' },
+  { id:'h2-18', th:'h2', k:'qcm', t:'Que met en place la réforme Haby, en 1975 ?', o:['Le collège unique','Le baccalauréat professionnel','L’école obligatoire jusqu’à 16 ans','La mixité à l’école'], a:0, x:'Le collège unique : tous les élèves suivent le même collège après le primaire. Elle crée aussi les lycées d’enseignement professionnel.' },
+  { id:'h2-19', th:'h2', k:'qcm', t:'Que se passe-t-il en 1981 ?', o:['La première alternance : la gauche arrive au pouvoir','La naissance de la Vᵉ République','Le passage à l’euro','La fin de la guerre d’Algérie'], a:0, x:'François Mitterrand est élu président. Pour la première fois sous la Vᵉ République, le pouvoir passe de la droite à la gauche.', ph:'François Mitterrand' },
+  { id:'h2-20', th:'h2', k:'flip', t:'La décentralisation', x:'À partir de 1982, l’État transfère des pouvoirs aux communes, aux départements et aux régions : ils décident eux-mêmes pour les collèges, les lycées, les transports…', ph:'Gaston Defferre' },
+  { id:'h2-21', th:'h2', k:'qcm', t:'Sur quoi portent les lois Auroux de 1982 ?', o:['Le droit du travail','Le droit de vote','L’environnement','L’école'], a:0, x:'Elles donnent de nouveaux droits aux salariés dans l’entreprise : s’exprimer sur leurs conditions de travail, négocier chaque année.' },
+  { id:'h2-22', th:'h2', k:'qcm', t:'En quelle année le baccalauréat professionnel est-il créé ?', o:['1968','1975','1985','1995'], a:2, x:'En 1985. C’est l’aboutissement d’une longue histoire de l’enseignement technique, pour élever le niveau de formation.' },
+  { id:'h2-23', th:'h2', k:'fiche', t:'La cohabitation', x:'Le président et le Premier ministre viennent de camps politiques opposés. C’est arrivé trois fois : 1986-1988, 1993-1995 et 1997-2002.', ph:'Assemblée nationale (France)' },
+  { id:'h2-24', th:'h2', k:'qcm', t:'Que crée le traité de Maastricht, ratifié en 1992 ?', o:['L’Union européenne','La CEE','L’OTAN','L’espace Schengen'], a:0, x:'L’Union européenne, avec une citoyenneté européenne et le projet de monnaie unique. En France, le « oui » l’emporte de justesse par référendum.', ph:'Traité de Maastricht' },
+  { id:'h2-25', th:'h2', k:'qcm', t:'Que vise la loi sur la parité, en 2000 ?', o:['Autant de femmes que d’hommes candidats aux élections','Le même salaire pour tous','Le même âge de départ à la retraite','Le même nombre d’élus par région'], a:0, x:'Elle impose aux partis de présenter autant de femmes que d’hommes à plusieurs élections.' },
+  { id:'h2-26', th:'h2', k:'vf', t:'Depuis le référendum de 2000, le mandat du président dure cinq ans.', a:true, x:'C’est le quinquennat. Avant, le président était élu pour sept ans.' },
+  { id:'h2-27', th:'h2', k:'flip', t:'La Charte de l’environnement', x:'Adoptée en 2004 et inscrite dans la Constitution : chacun a le droit de vivre dans un environnement équilibré et le devoir de le préserver.' },
+
+  /* ===== Géographie, thème 1 : L’accès aux ressources pour produire, consommer, se loger et se déplacer ===== */
+  { id:'g1-01', th:'g1', k:'flip', t:'Une ressource', x:'Ce qu’une société tire de son environnement pour répondre à ses besoins : eau, énergie, minerais, forêts, sols.', ph:'Ressource naturelle' },
+  { id:'g1-02', th:'g1', k:'fiche', t:'Renouvelable ou non ?', x:'Le pétrole, le gaz et le charbon s’épuisent : ce sont des ressources non renouvelables. Le soleil, le vent et l’eau se renouvellent.', ph:'Éolienne' },
+  { id:'g1-03', th:'g1', k:'flip', t:'La disponibilité', x:'La quantité et la qualité d’une ressource présente sur un territoire. Une ressource peut être abondante ici et rare ailleurs.' },
+  { id:'g1-04', th:'g1', k:'flip', t:'L’accessibilité', x:'La possibilité réelle d’utiliser une ressource. L’eau peut exister sans être accessible : trop loin, trop chère, polluée ou sans réseau pour l’amener.', ph:'Eau potable' },
+  { id:'g1-05', th:'g1', k:'vf', t:'L’eau douce est répartie de façon égale sur la planète.', a:false, x:'Très inégalement. Et là où elle existe, tout le monde n’y a pas accès : il faut des réseaux et de l’argent.' },
+  { id:'g1-06', th:'g1', k:'flip', t:'Un conflit d’usage', x:'Plusieurs acteurs veulent la même ressource ou le même espace pour des usages qui ne vont pas ensemble : agriculteurs, industriels, habitants, touristes.', ph:'Irrigation' },
+  { id:'g1-07', th:'g1', k:'qcm', t:'Sur quel fleuve le grand barrage de la Renaissance, en Éthiopie, crée-t-il des tensions avec l’Égypte ?', o:['Le Nil','Le Congo','Le Niger','Le Jourdain'], a:0, x:'Le Nil. L’Éthiopie veut produire de l’électricité, l’Égypte et le Soudan craignent de manquer d’eau en aval.', ph:'Barrage de la Renaissance' },
+  { id:'g1-08', th:'g1', k:'flip', t:'Les changements globaux', x:'Le changement climatique, la disparition d’espèces et l’épuisement des ressources : des transformations de toute la planète causées par les activités humaines.', ph:'Réchauffement climatique' },
+  { id:'g1-09', th:'g1', k:'fiche', t:'Le développement durable', x:'Répondre aux besoins d’aujourd’hui sans empêcher les générations futures de répondre aux leurs. Il faut tenir ensemble l’économie, le social et l’environnement.' },
+  { id:'g1-10', th:'g1', k:'qcm', t:'Combien d’objectifs de développement durable l’ONU a-t-elle fixés en 2015 ?', o:['5','10','17','30'], a:2, x:'17 objectifs (les ODD) : éliminer la pauvreté, garantir l’accès à l’eau, à l’énergie, protéger le climat…', ph:'Objectifs de développement durable' },
+  { id:'g1-11', th:'g1', k:'qcm', t:'Quel est le but de l’accord de Paris sur le climat, signé en 2015 ?', o:['Limiter le réchauffement bien en dessous de 2 °C','Interdire le pétrole','Partager l’eau douce','Créer une armée du climat'], a:0, x:'Presque tous les États s’engagent à réduire leurs émissions de gaz à effet de serre.', ph:'Accord de Paris sur le climat' },
+  { id:'g1-12', th:'g1', k:'qcm', t:'Quelle part de l’énergie consommée dans le monde vient du pétrole, du gaz et du charbon ?', o:['Environ 20 %','Environ 50 %','Environ 80 %','Presque 100 %'], a:2, x:'Environ 80 %. Ces énergies fossiles ne se renouvellent pas et réchauffent le climat.', ph:'Plate-forme pétrolière' },
+  { id:'g1-13', th:'g1', k:'vf', t:'La Chine est le pays qui consomme le plus d’énergie au monde.', a:true, x:'Elle est devant les États-Unis. Elle est aussi le premier producteur de charbon et le premier pour le solaire et l’éolien.', ph:'Énergie en Chine' },
+  { id:'g1-14', th:'g1', k:'fiche', t:'L’insécurité alimentaire', x:'Ne pas avoir accès chaque jour à une nourriture suffisante et saine. Elle frappe par exemple le Yémen ou le Soudan du Sud, souvent à cause des guerres et de la pauvreté.', ph:'Programme alimentaire mondial' },
+  { id:'g1-15', th:'g1', k:'flip', t:'L’aménagement des territoires', x:'Les actions des pouvoirs publics pour organiser l’espace : transports, logements, équipements, zones d’activité, protection de la nature.', ph:'Aménagement du territoire en France' },
+  { id:'g1-16', th:'g1', k:'flip', t:'Les collectivités territoriales', x:'Les communes, les départements et les régions. Leurs élus décident pour leur territoire : urbanisme, transports, collèges, lycées…', ph:'Hôtel de ville' },
+  { id:'g1-17', th:'g1', k:'qcm', t:'Que signifie le sigle PLU ?', o:['Plan local d’urbanisme','Projet de logement urbain','Plan de lutte contre l’urbanisation','Programme local unique'], a:0, x:'Le plan local d’urbanisme fixe, dans une commune, où l’on peut construire, quoi, et ce qui doit rester agricole ou naturel.' },
+  { id:'g1-18', th:'g1', k:'flip', t:'Le SCoT', x:'Schéma de cohérence territoriale : plusieurs communes voisines organisent ensemble logements, transports, commerces et espaces naturels.' },
+  { id:'g1-19', th:'g1', k:'qcm', t:'Quelle collectivité élabore le SRADDET ?', o:['La commune','Le département','La région','L’État'], a:2, x:'La région. Ce schéma fixe ses grands objectifs d’aménagement et de développement durable.' },
+  { id:'g1-20', th:'g1', k:'flip', t:'Les nouvelles mobilités', x:'Se déplacer en polluant moins : vélo, marche, transports en commun, covoiturage, véhicules électriques. Elles obligent à repenser la ville.', ph:'Tramway' },
+
+  /* ===== Géographie, thème 2 : Les sociétés et les risques : anticiper, réagir, se coordonner et s’adapter ===== */
+  { id:'g2-01', th:'g2', k:'flip', t:'Un aléa', x:'Un événement dangereux qui peut se produire, plus ou moins probable et plus ou moins violent : séisme, cyclone, inondation, explosion.', ph:'Cyclone tropical' },
+  { id:'g2-02', th:'g2', k:'fiche', t:'Aléa ou risque ?', x:'Un risque, c’est un aléa qui menace des habitants et des biens. Un séisme dans un désert n’est qu’un aléa ; sous une grande ville, c’est un risque majeur.', ph:'Séisme' },
+  { id:'g2-03', th:'g2', k:'flip', t:'La vulnérabilité', x:'La fragilité d’une population face à un aléa. Elle dépend de la richesse, de la solidité des constructions et du niveau de préparation.' },
+  { id:'g2-04', th:'g2', k:'vf', t:'Face à un même aléa, un pays riche et un pays pauvre subissent les mêmes pertes humaines.', a:false, x:'Les pays pauvres sont plus vulnérables : constructions fragiles, peu de moyens d’alerte et de secours.' },
+  { id:'g2-05', th:'g2', k:'flip', t:'Un risque systémique', x:'Un événement en déclenche d’autres en chaîne. Au Japon en 2011 : un séisme provoque un tsunami, qui provoque l’accident nucléaire de Fukushima.', ph:'Accident nucléaire de Fukushima' },
+  { id:'g2-06', th:'g2', k:'qcm', t:'En quelle année a lieu la catastrophe de Fukushima, au Japon ?', o:['1986','2004','2011','2019'], a:2, x:'En mars 2011. En 1986, c’est l’accident de Tchernobyl ; en 2004, le tsunami de l’océan Indien.' },
+  { id:'g2-07', th:'g2', k:'flip', t:'Le risque climatique', x:'Les risques liés au climat et à son dérèglement : canicules, sécheresses, incendies, inondations, cyclones, submersion des côtes.', ph:'Sécheresse' },
+  { id:'g2-08', th:'g2', k:'vf', t:'Le changement climatique fait monter le niveau des mers.', a:true, x:'Les glaces fondent et l’eau se dilate en se réchauffant. Les littoraux bas et les îles sont les premiers menacés.', ph:'Élévation du niveau de la mer' },
+  { id:'g2-09', th:'g2', k:'flip', t:'La prévention', x:'Tout ce que l’on fait avant la catastrophe : cartes des zones à risque, règles de construction, digues, exercices d’alerte, information des habitants.', ph:'Digue' },
+  { id:'g2-10', th:'g2', k:'qcm', t:'À quoi sert un plan de prévention des risques (PPR) ?', o:['À limiter ou interdire les constructions en zone exposée','À indemniser les victimes','À organiser les secours','À prévoir la météo'], a:0, x:'Décidé par l’État, il s’impose à la commune : on ne construit pas n’importe où quand le terrain est inondable ou dangereux.' },
+  { id:'g2-11', th:'g2', k:'flip', t:'La gestion de crise', x:'Pendant la catastrophe : alerter, secourir, évacuer, héberger, puis aider au retour à la normale. Tous les acteurs doivent se coordonner.', ph:'Sécurité civile en France' },
+  { id:'g2-12', th:'g2', k:'qcm', t:'En France, qui dirige les secours dans un département lors d’une catastrophe majeure ?', o:['Le préfet','Le maire','Le président de la région','Le député'], a:0, x:'Le préfet, qui représente l’État. Le maire, lui, protège les habitants de sa commune.' },
+  { id:'g2-13', th:'g2', k:'fiche', t:'Trois acteurs, trois échelles', x:'Le maire dans sa commune, le préfet et l’État dans le pays, l’ONU et les ONG dans le monde quand un pays ne peut pas faire face seul.', ph:'Croix-Rouge française' },
+  { id:'g2-14', th:'g2', k:'flip', t:'L’adaptation', x:'Changer nos aménagements et nos habitudes pour vivre avec le risque : surélever les maisons, reculer loin du rivage, planter des arbres en ville contre la chaleur.' },
+  { id:'g2-15', th:'g2', k:'qcm', t:'En quelle année la tempête Xynthia frappe-t-elle le littoral de la Vendée et de la Charente-Maritime ?', o:['1999','2010','2017','2022'], a:1, x:'En février 2010. La mer submerge des quartiers construits en zone inondable et fait des dizaines de morts.', ph:'Tempête Xynthia' },
+  { id:'g2-16', th:'g2', k:'qcm', t:'Quel ouragan dévaste les îles de Saint-Martin et Saint-Barthélemy en 2017 ?', o:['Irma','Katrina','Xynthia','Lothar'], a:0, x:'Irma, l’un des plus puissants jamais mesurés dans l’Atlantique. Les littoraux d’outre-mer sont très exposés.', ph:'Ouragan Irma' },
+  { id:'g2-17', th:'g2', k:'fiche', t:'Un littoral qui recule', x:'Sur la côte aquitaine, l’océan grignote le sable : à Soulac-sur-Mer, l’immeuble Le Signal, construit à 200 mètres de l’eau, a dû être évacué puis démoli.', ph:'Soulac-sur-Mer' },
+  { id:'g2-18', th:'g2', k:'qcm', t:'Quelle ville des États-Unis est inondée par l’ouragan Katrina en 2005 ?', o:['La Nouvelle-Orléans','New York','Miami','Los Angeles'], a:0, x:'La Nouvelle-Orléans : les digues cèdent, plus de 1 800 morts. Même un pays riche peut être dépassé.', ph:'Ouragan Katrina' },
+  { id:'g2-19', th:'g2', k:'qcm', t:'Qu’est-ce qu’un site « Seveso » ?', o:['Un site industriel qui présente des risques d’accident majeur','Une zone inondable','Un volcan surveillé','Une centrale nucléaire'], a:0, x:'Un site qui utilise des produits dangereux. Il est très surveillé et les constructions autour sont limitées.' },
+  { id:'g2-20', th:'g2', k:'flip', t:'Lubrizol', x:'Le 26 septembre 2019, une usine chimique classée Seveso brûle à Rouen. Un immense nuage de fumée passe sur la ville : c’est un risque technologique.', ph:'Incendie de l’usine Lubrizol' }
+];
+CARDS.forEach(c=>{ const th = THEMES[c.th]; c.lv = th.lv; c.m = th.m; });
+
+/* ---------- nouveautés (la plus récente en premier) ---------- */
+const CHANGELOG = [
+  { v:'0.3.0', date:'26 novembre 2026', items:[
+    'Nouveau contenu : 92 cartes sur le programme officiel de terminale bac pro (2 thèmes d’histoire, 2 thèmes de géographie), avec ses repères et ses notions.',
+    'Plus de choix de classe : l’app est faite pour la terminale bac pro.'
+  ] },
+  { v:'0.2.2', date:'26 novembre 2026', items:[ 'Menu : Réviser, Favoris, Progrès.' ] },
+  { v:'0.2.1', date:'26 novembre 2026', items:[
+    'Cartes sans image : un grand motif (cadran pour l’histoire, globe pour la géographie) et un reflet pendant le téléchargement.',
+    'Indicateur de téléchargement des images en haut du fil, visible pendant la synchronisation.'
+  ] },
+  { v:'0.2.0', date:'26 novembre 2026', items:[
+    'Grandes cartes : chaque carte occupe tout l’écran, photo en haut, contenu en bas.',
+    'Synchronisation des images : recherchées, téléchargées et vérifiées en arrière-plan, sans réglage.',
+    'Réglages réduits à l’essentiel : objectif, données, mise à jour, à propos. Le thème suit le téléphone.'
+  ] },
+  { v:'0.1.1', date:'26 novembre 2026', items:[ 'Ajustements de la page d’installation.' ] },
+  { v:'0.1.0', date:'26 novembre 2026', items:[
+    'Première version : un fil de cartes à faire défiler, une par écran, avec des notions, des QCM, des vrai ou faux et des cartes à retourner.',
+    'Série quotidienne, objectif du jour, jokers et encouragements.',
+    'Photos réelles cherchées sur Wikipédia en arrière-plan, puis gardées sur le téléphone.',
+    'Page d’installation dans le navigateur, présentation au premier lancement de l’app.',
+    'Mises à jour depuis GitHub, avec recherche automatique et bouton d’installation.'
+  ] }
+];
+
+/* ---------- icônes ---------- */
+const SV = (d, a)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (a || '') + '>' + d + '</svg>';
+const ICONS = {
+  cards: SV('<rect x="4" y="7.500" width="16" height="12.500" rx="3"/><path d="M7 4.500h10"/>'),
+  chart: SV('<path d="M5 20V11M12 20V4M19 20v-6"/>'),
+  heart: SV('<path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.400 12 20 12 20Z"/>'),
+  flame: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12.300 2c.7 3.700 5.700 6 5.700 11.200A6 6 0 0 1 6 13.200c0-2 .8-3.600 1.900-4.800.3 1.600 1.100 2.600 2.300 3C9.900 8.400 10.500 5 12.300 2Z"/></svg>',
+  check: SV('<path d="m5 12.500 4.500 4.500L19 7.500"/>', ' stroke-width="2.600"'),
+  snow:  SV('<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/>', ' stroke-width="2.200"'),
+  up:    SV('<path d="m6 14 6-6 6 6"/>', ' stroke-width="2.200"'),
+  close: SV('<path d="M6 6l12 12M18 6 6 18"/>', ' stroke-width="2.200"'),
+  share: SV('<path d="M12 15V3.500m0 0L8 7.500m4-4 4 4"/><path d="M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/>'),
+  plus:  SV('<rect x="3.500" y="3.500" width="17" height="17" rx="4.500"/><path d="M12 8v8M8 12h8"/>'),
+  home:  SV('<path d="m4 11 8-7 8 7v8a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19Z"/>'),
+  down:  '<svg class="arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.500v8M2.500 6.500 6 10l3.500-3.500"/></svg>',
+  tick:  '<svg class="arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.500 6.500 2.500 2.500 4.500-5.500"/></svg>',
+  dots:  '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.900"/><circle cx="12" cy="12" r="1.900"/><circle cx="12" cy="19" r="1.900"/></svg>',
+  phone: SV('<rect x="7" y="2.500" width="10" height="19" rx="2.800"/><path d="M11 18.500h2"/>')
+};
+const flameHTML = (off)=>'<span class="flame' + (off ? ' off' : '') + '" style="display:inline-grid">' + ICONS.flame + '</span>';
+
+/* ---------- constantes ---------- */
+const DAY = 86400000;
+const TABS = [
+  { id:'feed',     label:'Réviser', icon:ICONS.cards },
+  { id:'favs',     label:'Favoris', icon:ICONS.heart },
+  { id:'progress', label:'Progrès', icon:ICONS.chart }
+];
+const TAB_PROGRESS = TABS.findIndex(t=>t.id === 'progress');
+const MAT = { h:'Histoire', g:'Géographie' };
+const JOKER_MAX = 2, JOKER_EVERY = 7;
+
+/* ---------- réglages d’interface ---------- */
+const DEFAULTS = { tab:0, lastCheck:0, introDone:false };
+let S = Object.assign({}, DEFAULTS);
+try { Object.assign(S, JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}')); } catch(e){}
+function save(){ try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(S)); } catch(e){} }
+
+/* ---------- utilitaires ---------- */
+const $ = (id)=>document.getElementById(id);
+/* ⚠ piège n°1 du kit de verre : ne jamais réécrire une classe / un attribut sans changement sur un élément observé */
+function setOn(el, on){ if (el.classList.contains('on') !== !!on) el.classList.toggle('on', !!on); }
+function setCls(el, c, on){ if (el.classList.contains(c) !== !!on) el.classList.toggle(c, !!on); }
+function setChecked(inp, v){ if (inp.checked !== !!v) inp.checked = !!v; }
+function setHidden(el, h){ if (el.hidden !== !!h) el.hidden = !!h; }
+function setText(el, t){ if (el.textContent !== t) el.textContent = t; }
+function setHTML(el, h){ if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+const pad = (n)=>String(n).padStart(2, '0');
+const esc = (s)=>String(s).replace(/[&<>"']/g, c=>({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const pl = (n, one, many)=>(Math.abs(n) >= 2 ? many : one);
+const pick = (arr)=>arr[Math.floor(Math.random() * arr.length)];
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function dayKey(ts){ const d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function keyTs(k){ const p = k.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).getTime(); }
+function addKey(k, n){ const d = new Date(keyTs(k)); d.setDate(d.getDate() + n); return dayKey(d.getTime()); }
+function daysBetween(a, b){ return Math.round((keyTs(b) - keyTs(a)) / DAY); }
+const today = ()=>dayKey(Date.now());
+function fmtDate(ts){
+  if (!ts) return 'jamais';
+  try { return new Date(ts).toLocaleString('fr-FR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); }
+  catch(e){ return '—'; }
+}
+function cmpVer(a, b){
+  const x = String(a).split('.').map(n=>parseInt(n,10)||0), y = String(b).split('.').map(n=>parseInt(n,10)||0);
+  for (let i = 0; i < Math.max(x.length, y.length); i++){ const d = (x[i]||0) - (y[i]||0); if (d) return d > 0 ? 1 : -1; }
+  return 0;
+}
+function pop(el, cls){ if (!el) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+const reducedMotion = ()=>!!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+function haptic(ms){ try { if (navigator.vibrate) navigator.vibrate(ms || 12); } catch(e){} }
+
+/* ============================================================
+   Navigateur : page d’installation.  L’app elle-même ne démarre que depuis l’écran d’accueil.
+   ============================================================ */
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); installEvt = e; if (GATE) renderGate(); });
+const UA = navigator.userAgent || '';
+const IS_IOS = /iPad|iPhone|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/i.test(UA);
+const IN_APP = /FBAN|FBAV|Instagram|Line\/|TikTok|musical_ly|Snapchat/i.test(UA);
+const G = { os: IS_IOS ? 'ios' : IS_ANDROID ? 'android' : 'desktop', tab: IS_ANDROID ? 'android' : 'ios', done:false };
+function renderGate(){
+  const seg = $('gateSeg');
+  for (const b of seg.children) setOn(b, b.dataset.v === G.tab);
+  if (G.done){
+    setText($('gateTitle'), 'C’est installé');
+    setText($('gateLead'), 'Tu peux fermer cette page et ouvrir Révision depuis ton écran d’accueil.');
+    setHidden(seg, true); setHidden($('gateSteps'), true); setHidden($('gateNote'), true); setHidden($('gateInstall'), true); setHidden($('gateUrl'), true);
+    return;
+  }
+  const desk = G.os === 'desktop';
+  setText($('gateTitle'), desk ? 'Révision s’installe sur ton téléphone' : 'Installe Révision sur ton téléphone');
+  setText($('gateLead'), desk ? 'Ouvre cette adresse sur ton iPhone ou ton Android. La marche à suivre est la même que ci-dessous.'
+                               : 'Révision s’ouvre depuis ton écran d’accueil, comme n’importe quelle app. Trente secondes, sans passer par un store.');
+  setHidden($('gateUrl'), !desk);
+  if (desk) setText($('gateUrl'), location.origin + location.pathname);
+  let steps, note;
+  if (G.tab === 'ios'){
+    steps = [
+      [ICONS.share, 'Touche <b>Partager</b> dans la barre de Safari. S’il n’y est pas, touche d’abord <b>•••</b>.'],
+      [ICONS.plus,  'Fais défiler et choisis <b>Sur l’écran d’accueil</b>.'],
+      [ICONS.home,  'Touche <b>Ajouter</b>, puis ouvre Révision depuis ton écran d’accueil.']
+    ];
+    note = (IS_IOS && IN_APP ? 'Tu es dans le navigateur d’une autre app : ouvre d’abord cette page dans Safari. ' : '') +
+           'Une fois l’app installée, cette page ne s’affiche plus : tu arrives directement dans Révision.';
+  } else {
+    steps = [
+      [ICONS.dots,  'Touche le menu <b>⋮</b> de Chrome, en haut à droite.'],
+      [ICONS.phone, 'Choisis <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.'],
+      [ICONS.home,  'Confirme, puis ouvre Révision depuis ton écran d’accueil.']
+    ];
+    note = (installEvt ? 'Le bouton ci-dessous fait la même chose en un geste. ' : '') +
+           'Une fois l’app installée, cette page ne s’affiche plus : tu arrives directement dans Révision.';
+  }
+  setHTML($('gateSteps'), steps.map(s=>'<li><span>' + s[1] + '</span>' + s[0] + '</li>').join(''));
+  setText($('gateNote'), note);
+  setHidden($('gateInstall'), !(installEvt && G.tab === 'android'));
+}
+function initGate(){
+  $('gateSeg').addEventListener('click', (e)=>{ const b = e.target.closest('button'); if (!b) return; G.tab = b.dataset.v; renderGate(); });
+  $('gateInstall').addEventListener('click', async ()=>{
+    if (!installEvt) return;
+    const ev = installEvt; installEvt = null;
+    try { ev.prompt(); const r = await ev.userChoice; if (r && r.outcome === 'accepted') G.done = true; } catch(e){}
+    renderGate();
+  });
+  window.addEventListener('appinstalled', ()=>{ G.done = true; renderGate(); });
+  /* option cachée : 5 touchers sur l’icône en moins de 3 secondes passent l’installation (mémorisé sur cet appareil) */
+  let taps = [];
+  $('gateIcon').addEventListener('click', ()=>{
+    const now = Date.now(); taps = taps.filter(t=>now - t < 3000); taps.push(now);
+    if (taps.length < 5) return;
+    try { localStorage.setItem('revbac.gate', 'off'); } catch(e){}
+    haptic(30); location.reload();
+  });
+  /* si la fenêtre passe en mode app (Android), on démarre pour de bon */
+  try { matchMedia('(display-mode: standalone)').addEventListener('change', (e)=>{ if (e.matches) location.reload(); }); } catch(e){}
+  renderGate();
+}
+function registerSW(){
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).catch(()=>{});
+}
+if (GATE){
+  initGate(); registerSW();
+  window.Revision = { version:APP_VERSION, gate:true, gateState:()=>G };
+  return;
+}
+
+/* ============================================================
+   Données
+   ============================================================ */
+function defData(){ return { app:'revision-bac', since:Date.now(), name:'', level:'t', goal:10, days:{}, items:{}, favs:[], xp:0, best:0, jokers:1, swiped:false }; }
+function sanitize(raw){
+  const d = defData(); if (!raw || typeof raw !== 'object') return d;
+  if (typeof raw.name === 'string') d.name = raw.name.trim().slice(0, 24);
+  if ([5, 10, 20].indexOf(+raw.goal) >= 0) d.goal = +raw.goal;
+  if (Number.isFinite(+raw.since)) d.since = +raw.since;
+  d.xp = Math.max(0, +raw.xp || 0); d.best = Math.max(0, (+raw.best || 0) | 0); d.jokers = clamp((raw.jokers == null ? 1 : +raw.jokers) | 0, 0, JOKER_MAX); d.swiped = !!raw.swiped;
+  if (raw.days && typeof raw.days === 'object') for (const k of Object.keys(raw.days)){
+    const v = raw.days[k]; if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v) continue;
+    d.days[k] = { n:Math.max(0, (+v.n || 0) | 0), ok:Math.max(0, (+v.ok || 0) | 0), ko:Math.max(0, (+v.ko || 0) | 0) };
+    if (v.done) d.days[k].done = true; if (v.joker) d.days[k].joker = true;
+  }
+  if (raw.items && typeof raw.items === 'object') for (const k of Object.keys(raw.items)){
+    const v = raw.items[k]; if (!v) continue;
+    d.items[k] = { n:(+v.n || 0) | 0, ok:(+v.ok || 0) | 0, ko:(+v.ko || 0) | 0, w:v.w ? 1 : 0, t:+v.t || 0 };
+  }
+  if (Array.isArray(raw.favs)) d.favs = raw.favs.filter(x=>typeof x === 'string').slice(0, 500);
+  return d;
+}
+let D = defData();
+try { const r = localStorage.getItem(DATA_KEY); if (r) D = sanitize(JSON.parse(r)); } catch(e){}
+function saveD(){ try { localStorage.setItem(DATA_KEY, JSON.stringify(D)); } catch(e){} }
+const BY_ID = {}; CARDS.forEach(c=>{ BY_ID[c.id] = c; });
+/* cartes retirées du jeu : on oublie leur progression et leurs favoris (la série et les totaux par jour sont gardés) */
+(function(){ let cut = false; Object.keys(D.items).forEach(id=>{ if (!BY_ID[id]){ delete D.items[id]; cut = true; } }); const f = D.favs.filter(id=>BY_ID[id]); if (f.length !== D.favs.length){ D.favs = f; cut = true; } if (cut) saveD(); })();
+
+/* ---------- série ---------- */
+const dayDone = (k)=>!!(D.days[k] && (D.days[k].done || D.days[k].joker));
+function streak(){ let k = today(), n = 0; if (!dayDone(k)) k = addKey(k, -1); while (dayDone(k)){ n++; k = addKey(k, -1); } return n; }
+/* au lancement : si des jours ont été manqués et qu’il y a assez de jokers, ils sauvent la série */
+function settleStreak(){
+  const t = today();
+  if (dayDone(t) || dayDone(addKey(t, -1))) return 0;
+  const last = Object.keys(D.days).filter(dayDone).sort().pop();
+  if (!last) return 0;
+  const gap = daysBetween(last, t) - 1;
+  if (gap < 1 || gap > D.jokers) return 0;
+  for (let i = 1; i <= gap; i++){ const k = addKey(last, i); D.days[k] = Object.assign({ n:0, ok:0, ko:0 }, D.days[k], { joker:true }); }
+  D.jokers -= gap; saveD();
+  return gap;
+}
+function totals(){ let n = 0, ok = 0, ko = 0; for (const k of Object.keys(D.days)){ n += D.days[k].n; ok += D.days[k].ok; ko += D.days[k].ko; } return { n, ok, ko }; }
+const todayN = ()=>(D.days[today()] ? D.days[today()].n : 0);
+const inLevel = (c)=>D.level.indexOf(c.lv) >= 0;
+
+/* ---------- thème ---------- */
+const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme(){
+  const dark = !!(mq && mq.matches);   // le thème suit le téléphone
+  const v = dark ? 'dark' : 'light', root = document.documentElement;
+  if (root.getAttribute('data-theme') !== v) root.setAttribute('data-theme', v);
+  const m = document.querySelector('meta[name=theme-color]');
+  if (m) m.setAttribute('content', TABS[S.tab] && TABS[S.tab].id === 'feed' ? '#160d0c' : dark ? '#1d1211' : '#dfe8f3');
+}
+if (mq) (mq.addEventListener ? mq.addEventListener('change', applyTheme) : mq.addListener(applyTheme));
+
+/* ---------- onglets ---------- */
+const scroller = $('scroll'), top = $('top'), topTitle = $('topTitle'), tabbar = $('tabbar');
+const tabBtns = [], pages = TABS.map(t=>$('page-' + t.id));
+TABS.forEach((t, i)=>{
+  const b = document.createElement('button');
+  b.type = 'button'; b.dataset.i = i; b.setAttribute('aria-label', t.label);
+  b.innerHTML = t.icon + '<span>' + t.label + '</span>';
+  tabbar.appendChild(b); tabBtns.push(b);
+});
+function showTab(i, persist){
+  i = clamp(i | 0, 0, TABS.length - 1);
+  const feed = TABS[i].id === 'feed';
+  setCls(document.documentElement, 'feed-on', feed);
+  TABS.forEach((t, k)=>{ if (t.id !== 'feed') setHidden(pages[k], k !== i); setOn(tabBtns[k], k === i); tabBtns[k].setAttribute('aria-current', k === i ? 'page' : 'false'); });
+  setText(topTitle, TABS[i].label);
+  if (!feed) window.scrollTo(0, 0);
+  S.tab = i; if (persist !== false) save();
+  applyTheme();
+  if (feed && !FD.started && S.introDone) feedStart();
+  render();
+}
+tabbar.addEventListener('click', (e)=>{
+  const b = e.target.closest('button'); if (!b || !tabbar.contains(b)) return;
+  const i = +b.dataset.i;
+  if (i === S.tab) { if (TABS[i].id !== 'feed') window.scrollTo({ top:0, behavior:'smooth' }); return; }
+  showTab(i);
+});
+let ticking = false;
+window.addEventListener('scroll', ()=>{
+  if (ticking) return; ticking = true;
+  requestAnimationFrame(()=>{ ticking = false; const s = (window.scrollY || document.documentElement.scrollTop) > 44; if (top.classList.contains('scrolled') !== s) top.classList.toggle('scrolled', s); });
+}, { passive:true });
+
+/* ============================================================
+   Rendu des pages
+   ============================================================ */
+function render(){
+  renderHud();
+  const id = TABS[S.tab].id;
+  if (id === 'progress') renderProgress();
+  else if (id === 'favs') renderFavs();
+}
+function renderHud(){
+  const s = streak(), n = todayN(), done = dayDone(today());
+  setHTML($('pillFlame'), flameHTML(!done));
+  setText($('pillStreakN'), String(s));
+  setText($('pillGoalN'), Math.min(n, 999) + '/' + D.goal);
+  $('ringPg').setAttribute('stroke-dashoffset', (56.55 * (1 - clamp(n / D.goal, 0, 1))).toFixed(2));
+  setCls($('pillGoal'), 'full', n >= D.goal);
+  for (const c of $('feedChips').children) if (c.dataset.v) setOn(c, c.dataset.v === FD.filter);
+}
+function renderProgress(){
+  const s = streak(), t = today(), n = todayN(), done = dayDone(t), tot = totals();
+  setText($('progKicker'), D.name ? 'Bravo d’être là, ' + D.name : 'Terminale bac pro');
+  setText($('streakN'), String(s));
+  setHTML($('streakFlame'), flameHTML(!done));
+  setText($('streakT'), s === 0 ? 'Pas encore de série' : s + ' ' + pl(s, 'jour', 'jours') + ' de suite');
+  setText($('streakS'), done ? 'Journée validée. Reviens demain pour continuer.'
+    : s > 0 ? 'Encore ' + (D.goal - n) + ' ' + pl(D.goal - n, 'carte', 'cartes') + ' aujourd’hui pour la garder.'
+    : 'Fais ' + (D.goal - n) + ' ' + pl(D.goal - n, 'carte', 'cartes') + ' pour allumer la flamme.');
+  /* semaine en cours, du lundi au dimanche */
+  const dow = (new Date(keyTs(t)).getDay() + 6) % 7, mon = addKey(t, -dow);
+  let w = '';
+  ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach((l, i)=>{
+    const k = addKey(mon, i), d = D.days[k], cls = (d && d.done ? 'done' : d && d.joker ? 'joker' : '') + (k === t ? ' today' : '');
+    w += '<div class="' + cls + '"><i>' + (d && d.done ? ICONS.check : d && d.joker ? ICONS.snow : '') + '</i>' + l + '</div>';
+  });
+  setHTML($('week'), w);
+  setText($('goalTxt'), n + ' / ' + D.goal + ' ' + pl(D.goal, 'carte', 'cartes'));
+  $('goalBar').style.width = (clamp(n / D.goal, 0, 1) * 100).toFixed(1) + '%';
+  setText($('stCards'), String(tot.n));
+  setText($('stRate'), tot.ok + tot.ko ? Math.round(tot.ok / (tot.ok + tot.ko) * 100) + ' %' : '—');
+  setText($('stBest'), String(Math.max(D.best, s)));
+  setText($('stBestL'), pl(Math.max(D.best, s), 'jour', 'jours') + ', ta meilleure série');
+  setText($('stJok'), String(D.jokers));
+  setText($('stJokL'), pl(D.jokers, 'joker', 'jokers') + ' en réserve');
+  /* maîtrise : questions dont la dernière réponse était juste */
+  let h = '';
+  Object.keys(THEMES).forEach(id=>{
+    const th = THEMES[id]; if (D.level.indexOf(th.lv) < 0) return;
+    const qs = CARDS.filter(c=>c.th === id && c.k !== 'fiche'); if (!qs.length) return;
+    const ok = qs.filter(c=>{ const it = D.items[c.id]; return it && it.ok > 0 && !it.w; }).length;
+    h += '<div class="row mast ' + th.m + '"><div class="mast-h"><b style="font-weight:500">' + esc(th.n) + '</b><span>' + ok + '/' + qs.length + '</span></div>' +
+         '<div class="bar"><i style="width:' + Math.round(ok / qs.length * 100) + '%"></i></div></div>';
+  });
+  setHTML($('mastery'), h);
+}
+function answerText(c){
+  if (c.k === 'qcm') return '<b style="color:var(--ink);font-weight:600">' + esc(c.o[c.a]) + '.</b> ' + esc(c.x);
+  if (c.k === 'vf') return '<b style="color:var(--ink);font-weight:600">' + (c.a ? 'Vrai.' : 'Faux.') + '</b> ' + esc(c.x);
+  return esc(c.x);
+}
+function renderFavs(){
+  const list = D.favs.map(id=>BY_ID[id]).filter(Boolean);
+  setText($('favKicker'), list.length ? list.length + ' ' + pl(list.length, 'carte gardée', 'cartes gardées') : 'Rien pour l’instant');
+  if (!list.length){ setHTML($('favList'), '<div class="row empty-row">Dans Réviser, touche deux fois une carte (ou le cœur) pour la garder ici.</div>'); return; }
+  setHTML($('favList'), list.slice().reverse().map(c=>
+    '<div class="row fav"><div class="fav-h"><div class="fav-t">' + esc(c.t) + '</div><button class="x" data-unfav="' + esc(c.id) + '" aria-label="Retirer des favoris">' + ICONS.close + '</button></div>' +
+    '<p class="fav-x">' + answerText(c) + '</p><div class="fav-m">' + MAT[c.m] + ', ' + esc(THEMES[c.th].n) + '</div></div>').join(''));
+}
+$('favList').addEventListener('click', (e)=>{
+  const b = e.target.closest('[data-unfav]'); if (!b) return;
+  toggleFav(b.dataset.unfav, false); renderFavs();
+});
+$('pillStreak').addEventListener('click', ()=>showTab(TAB_PROGRESS));
+$('pillGoal').addEventListener('click', ()=>showTab(TAB_PROGRESS));
+$('pillDl').addEventListener('click', ()=>cheer(navigator.onLine === false ? 'Hors ligne : les images reprendront au retour du réseau.' : 'Les images se téléchargent pour que tout marche même sans réseau.', 3200));
+window.addEventListener('offline', ()=>phInfo());
+
+/* ============================================================
+   Feuilles et superpositions
+   ============================================================ */
+const overlays = [];
+function syncInert(){
+  const any = overlays.length > 0;
+  scroller.inert = any; $('tabwrap').inert = any; top.inert = any; $('page-feed').inert = any;
+  setCls(document.documentElement, 'noscroll', any);
+}
+function makeSheet(el, back, bar, onClose){
+  const o = { el, open:false };
+  el.inert = true;
+  o.set = function(v){
+    if (o.open === v) return; o.open = v;
+    el.classList.toggle('open', v); if (back) back.classList.toggle('open', v);
+    el.setAttribute('aria-hidden', v ? 'false' : 'true'); el.inert = !v;
+    const ix = overlays.indexOf(o); if (v && ix < 0) overlays.push(o); if (!v && ix >= 0) overlays.splice(ix, 1);
+    syncInert();
+    if (v) { try { el.focus({ preventScroll:true }); } catch(e){} }
+    else { try { if (document.activeElement && el.contains(document.activeElement)) document.activeElement.blur(); } catch(e){} if (onClose) onClose(); }
+  };
+  if (back) back.addEventListener('click', ()=>o.set(false));
+  if (bar){
+    let y0 = null, dy = 0;
+    bar.addEventListener('touchstart', (e)=>{ if (e.target.closest('button')) return; y0 = e.touches[0].clientY; dy = 0; el.classList.add('drag'); }, { passive:true });
+    bar.addEventListener('touchmove', (e)=>{ if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); el.style.transform = 'translateY(' + dy + 'px)'; }, { passive:true });
+    const end = ()=>{ if (y0 === null) return; y0 = null; el.classList.remove('drag'); el.style.transform = ''; if (dy > 90) o.set(false); dy = 0; };
+    bar.addEventListener('touchend', end); bar.addEventListener('touchcancel', end);
+  }
+  return o;
+}
+document.addEventListener('keydown', (e)=>{ if (e.key === 'Escape' && overlays.length) overlays[overlays.length - 1].set(false); });
+
+/* ---------- toast (pages) et encouragement (fil) ---------- */
+let toastTimer = null;
+function toast(msg){
+  setText($('toastT'), msg);
+  $('toast').classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>$('toast').classList.remove('show'), 3400);
+}
+let cheerTimer = null;
+function cheer(msg, ms){
+  const el = $('cheer'); setText(el, msg); el.classList.add('show');
+  clearTimeout(cheerTimer); cheerTimer = setTimeout(()=>el.classList.remove('show'), ms || 2400);
+}
+function say(msg){ if (TABS[S.tab].id === 'feed') cheer(msg, 3200); else toast(msg); }
+
+/* ============================================================
+   Photos : cherchées sur Wikipédia en arrière-plan, une par une, puis gardées (adresse dans localStorage, image dans le cache du service worker)
+   ============================================================ */
+const PH_API = 'https://fr.wikipedia.org/w/api.php', PH_KEY = 'revbac.photos', PH_RETRY = 14 * DAY;
+let PC = {};
+try { PC = JSON.parse(localStorage.getItem(PH_KEY) || '{}') || {}; } catch(e){ PC = {}; }
+const PH = { q:[], state:'idle', timer:null, dl:0, shown:false, hide:null };
+const photosOn = ()=>true;   // toujours actives : plus de réglage
+function phSave(){ try { localStorage.setItem(PH_KEY, JSON.stringify(PC)); } catch(e){} }
+function phKnown(q){ const e = PC[q]; return !!e && (!!e[0] || Date.now() - (e[2] || 0) < PH_RETRY); }
+function phQueue(list, front){
+  if (!photosOn()) return;
+  const add = list.filter(q=>q && !phKnown(q) && PH.q.indexOf(q) < 0);
+  PH.q = front ? add.concat(PH.q) : PH.q.concat(add);
+  phPump();
+}
+function phPump(){
+  if (PH.state === 'run' || !PH.q.length || !photosOn()) { phInfo(); return; }
+  if (navigator.onLine === false){ PH.state = 'offline'; phInfo(); return; }
+  PH.state = 'run';
+  const q = PH.q.shift();
+  phFetch(q).then(()=>{ PH.state = 'idle'; PH.timer = setTimeout(phPump, 260); })
+            .catch(()=>{ PH.state = 'offline'; PH.q.unshift(q); phInfo(); clearTimeout(PH.timer); PH.timer = setTimeout(()=>{ PH.state = 'idle'; phPump(); }, 30000); });
+  phInfo();
+}
+async function phFetch(q){
+  /* les 3 premiers résultats de la recherche : on garde le premier qui a une image libre de droits */
+  const u = PH_API + '?action=query&format=json&formatversion=2&origin=*&generator=search&gsrnamespace=0&gsrlimit=3&gsrsearch=' + encodeURIComponent(q) +
+            '&prop=pageimages%7Cinfo&piprop=thumbnail&pithumbsize=960&pilicense=free&inprop=url';
+  const r = await fetch(u); if (!r.ok) throw new Error('http ' + r.status);
+  const j = await r.json(), pages = ((j && j.query && j.query.pages) || []).slice().sort((x, y)=>(x.index || 0) - (y.index || 0));
+  const okSrc = (pg)=>pg && pg.thumbnail && typeof pg.thumbnail.source === 'string' && /^https:\/\/upload\.wikimedia\.org\//.test(pg.thumbnail.source);
+  const pg = pages.find(okSrc) || pages[0], src = okSrc(pg) ? pg.thumbnail.source : '';
+  PC[q] = [src, pg && typeof pg.fullurl === 'string' && /^https:\/\/fr\.wikipedia\.org\//.test(pg.fullurl) ? pg.fullurl : '', Date.now()];
+  phSave(); feedPhoto(q);
+  /* l’image elle-même est téléchargée tout de suite : le service worker la garde, la carte s’affichera même hors ligne */
+  if (src) phStore(src);
+}
+function phStore(src){ PH.dl++; phInfo(); return fetch(src, { mode:'cors' }).then(()=>true).catch(()=>false).then(v=>{ PH.dl--; phInfo(); return v; }); }
+/* Synchronisation, à chaque lancement et à chaque retour du réseau :
+   1. on oublie les images des cartes qui n’existent plus ;
+   2. on cherche celles qui manquent (toutes les cartes de la classe choisie) ;
+   3. on vérifie que chaque image connue est bien dans le cache du téléphone, et on retélécharge celles qui n’y sont plus. */
+const SYNC = { busy:false, last:0 };
+async function phSync(){
+  if (SYNC.busy || navigator.onLine === false) return;
+  SYNC.busy = true;
+  try {
+    const all = new Set(CARDS.map(c=>c.ph).filter(Boolean));
+    let cut = false; Object.keys(PC).forEach(q=>{ if (!all.has(q)){ delete PC[q]; cut = true; } }); if (cut) phSave();
+    phQueue(CARDS.filter(inLevel).map(c=>c.ph));
+    if (window.caches && navigator.serviceWorker && navigator.serviceWorker.controller){
+      const c = await caches.open('revbac-photos');
+      for (const q of Object.keys(PC)){
+        const src = PC[q] && PC[q][0]; if (!src) continue;
+        if (!(await c.match(src))){ await phStore(src); await new Promise(r=>setTimeout(r, 150)); }
+      }
+    }
+    SYNC.last = Date.now();
+  } catch(e){}
+  SYNC.busy = false; phInfo();
+}
+function phStats(){
+  const all = Array.from(new Set(CARDS.filter(inLevel).map(c=>c.ph).filter(Boolean)));
+  let ok = 0, miss = 0; all.forEach(q=>{ const e = PC[q]; if (e && e[0]) ok++; else if (e) miss++; });
+  return { total:all.length, ok, miss, todo:all.length - ok - miss };
+}
+/* indicateur du fil : anneau + « 12/57 » pendant la synchronisation, une coche à la fin, puis il disparaît */
+function dlRender(st){
+  const pill = $('pillDl'), off = PH.state === 'offline' || navigator.onLine === false;
+  const busy = PH.state === 'run' || PH.q.length > 0 || PH.dl > 0 || SYNC.busy;
+  const done = Math.max(0, st.ok + st.miss - PH.dl);
+  setCls(document.documentElement, 'ph-off', off);
+  if (busy || (off && st.todo > 0)){
+    clearTimeout(PH.hide); PH.hide = null; PH.shown = true;
+    setHidden(pill, false); setCls(pill, 'done', false); setCls(pill, 'paused', off);
+    setHTML($('dlIco'), ICONS.down); setText($('dlN'), done + '/' + st.total);
+    $('dlPg').setAttribute('stroke-dashoffset', (56.55 * (1 - (st.total ? clamp(done / st.total, 0, 1) : 0))).toFixed(2));
+    pill.setAttribute('aria-label', 'Téléchargement des images : ' + done + ' sur ' + st.total);
+  } else if (PH.shown && !PH.hide){
+    setCls(pill, 'done', true); setCls(pill, 'paused', false); setHTML($('dlIco'), ICONS.tick); setText($('dlN'), 'À jour'); pill.setAttribute('aria-label', 'Images à jour');
+    $('dlPg').setAttribute('stroke-dashoffset', '0');
+    PH.hide = setTimeout(()=>{ PH.hide = null; PH.shown = false; setHidden(pill, true); }, 2600);
+  }
+}
+function phInfo(){
+  const st = phStats(); dlRender(st);
+  const el = $('phInfo'); if (!el) return;
+  let t = st.ok + ' ' + pl(st.ok, 'image synchronisée', 'images synchronisées') + ' sur ' + st.total;
+  if (PH.state === 'offline' && st.todo) t += ', la suite au retour du réseau';
+  else if (PH.state === 'run' || PH.q.length || SYNC.busy) t += ', synchronisation en cours';
+  setText(el, t + '.');
+}
+window.addEventListener('online', ()=>{ clearTimeout(PH.timer); PH.state = 'idle'; phSync(); });
+
+/* ============================================================
+   Le fil
+   ============================================================ */
+const feedList = $('feedList');
+const FD = { filter:'a', pool:[], retry:[], made:0, round:0, last:null, cur:null, started:false, io:null, fiche:null, combo:0, wrongs:0, ended:false };
+function buildPool(){
+  let l;
+  if (FD.filter === 'f') l = D.favs.map(id=>BY_ID[id]).filter(Boolean);
+  else {
+    l = CARDS.filter(inLevel);
+    if (FD.filter === 'h' || FD.filter === 'g') l = l.filter(c=>c.m === FD.filter);
+    else if (FD.filter === 'e') l = l.filter(c=>D.items[c.id] && D.items[c.id].w === 1);
+  }
+  /* d’abord les cartes jamais vues, puis celles ratées la dernière fois, puis les autres */
+  const rank = (c)=>{ const it = D.items[c.id]; return !it ? 0 : it.w ? 1 : 2; };
+  return shuffle(l).sort((a, b)=>rank(a) - rank(b));
+}
+function nextCard(){
+  const r = FD.retry.findIndex(x=>x.at <= FD.made);
+  if (r >= 0) return { c:FD.retry.splice(r, 1)[0].c, again:true };
+  if (!FD.pool.length){
+    FD.pool = buildPool(); FD.round++;
+    if (!FD.pool.length) return null;
+    if (FD.pool.length > 1 && FD.pool[0] === FD.last) FD.pool.push(FD.pool.shift());
+    if (FD.round > 1 && FD.filter !== 'e' && FD.filter !== 'f') return { lap:true };
+  }
+  return { c:FD.pool.shift() };
+}
+/* motifs des cartes sans image */
+const ART = {
+  h: (function(){ let t = ''; for (let i = 0; i < 60; i++){ const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 88 : 82, x1 = (100 + r1 * Math.sin(a)).toFixed(1), y1 = (100 - r1 * Math.cos(a)).toFixed(1), x2 = (100 + 93 * Math.sin(a)).toFixed(1), y2 = (100 - 93 * Math.cos(a)).toFixed(1); t += '<path d="M' + x1 + ' ' + y1 + 'L' + x2 + ' ' + y2 + '"/>'; }
+    return '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="100" cy="100" r="98"/><circle cx="100" cy="100" r="62"/><circle cx="100" cy="100" r="30"/>' + t + '<g class="spin-slow"><path d="M100 100V46" stroke-width="2.600"/><path d="M100 100l34 22" stroke-width="2.600"/></g><circle cx="100" cy="100" r="4" fill="currentColor"/></svg>'; })(),
+  g: '<svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="100" cy="100" r="98"/><ellipse cx="100" cy="100" rx="72" ry="98"/><ellipse cx="100" cy="100" rx="40" ry="98"/><path d="M100 2v196M2 100h196M14 54h172M14 146h172M48 18h104M48 182h104"/></svg>'
+};
+const HEART = '<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.500-4.600-7.500-10.200A4.300 4.300 0 0 1 12 7.200a4.300 4.300 0 0 1 7.500 2.600C19.500 15.400 12 20 12 20Z"/></svg>';
+function cardBody(c, inst){
+  if (c.k === 'fiche') return '<h2 class="fc-t">' + esc(c.t) + '</h2><p class="fc-x">' + esc(c.x) + '</p>';
+  if (c.k === 'flip') return '<h2 class="fc-t xl">' + esc(c.t) + '</h2><div class="fc-flip"><button type="button" class="opt wide" data-flip>Voir la réponse</button></div>';
+  let opts;
+  if (c.k === 'vf') opts = '<div class="fc-opts two"><button type="button" class="opt" data-a="1">Vrai</button><button type="button" class="opt" data-a="0">Faux</button></div>';
+  else { inst.order = shuffle(c.o.map((_, i)=>i)); opts = '<div class="fc-opts">' + inst.order.map(i=>'<button type="button" class="opt" data-a="' + i + '">' + esc(c.o[i]) + '</button>').join('') + '</div>'; }
+  return '<h2 class="fc-t">' + esc(c.t) + '</h2>' + opts + '<div class="fc-res"><b></b><span>' + esc(c.x) + '</span></div><p class="fc-next">Fais défiler pour la suite</p>';
+}
+function makeCard(nx){
+  const el = document.createElement('article'), inst = { el, done:false };
+  el._i = inst;
+  if (!nx || nx.lap){
+    /* carte d’information : fin d’un filtre, ou tour complet */
+    const empty = !nx, f = FD.filter;
+    inst.info = true; el.className = 'fc info';
+    const t = !empty ? 'Tu as vu toutes les cartes' : f === 'e' ? (FD.made ? 'Plus d’erreur à revoir' : 'Aucune erreur à revoir') : f === 'f' ? 'Pas encore de favori' : 'Aucune carte ici';
+    const x = !empty ? 'On repart pour un tour, en commençant par celles qui t’ont résisté.'
+      : f === 'e' ? 'Les cartes ratées s’ajoutent ici toutes seules, et en sortent dès que tu réponds juste.'
+      : f === 'f' ? 'Touche deux fois une carte, ou le cœur, pour la garder.' : 'Reviens à toutes les cartes.';
+    el.innerHTML = '<div class="fc-bg"></div><div class="fc-scrim"></div><div class="fc-card"><div class="fc-media"><span class="fc-art">' + ART.h + '</span></div><div class="fc-body"><h2 class="fc-t">' + t + '</h2><p class="fc-x">' + x + '</p>' +
+      (empty && f !== 'a' ? '<div class="fc-flip"><button type="button" class="opt wide" data-all>Revenir à toutes les cartes</button></div>' : '') + '</div></div>';
+    return el;
+  }
+  const c = nx.c, th = THEMES[c.th]; inst.c = c; inst.again = !!nx.again;
+  el.className = 'fc ' + c.m + ' k-' + c.k; el.dataset.id = c.id;
+  const q = c.ph || ''; if (q) el.dataset.q = q;
+  el.innerHTML = '<div class="fc-bg"></div><div class="fc-scrim"></div><div class="fc-card">' +
+    '<div class="fc-media"><span class="fc-art">' + ART[c.m] + '</span><a class="fc-credit" target="_blank" rel="noopener"></a>' +
+      '<button type="button" class="fc-fav' + (D.favs.indexOf(c.id) >= 0 ? ' on' : '') + '" aria-label="Garder en favori">' + HEART + '</button>' +
+      '<span class="fc-heart">' + HEART.replace('<svg ', '<svg fill="currentColor" ') + '</span>' +
+      (!D.swiped && FD.made === 0 ? '<div class="fc-hint">' + ICONS.up + 'Fais défiler vers le haut</div>' : '') + '</div>' +
+    '<div class="fc-body"><div class="fc-tag"><i></i><span>' + MAT[c.m] + '</span><em>' + (nx.again ? 'Elle revient' : esc(th.s || th.n)) + '</em></div>' + cardBody(c, inst) + '</div></div>';
+  if (q){ const e = PC[q]; if (e && e[0]) setPhoto(el, e); else if (!phKnown(q)){ setWait(el, true); phQueue([q], true); } }
+  return el;
+}
+/* état « image en cours » : reflet sur la zone photo + petite mention */
+function setWait(el, on){
+  const m = el.querySelector('.fc-media'), a = el.querySelector('.fc-credit'); if (!m || !a) return;
+  setCls(m, 'load', on); setCls(a, 'wait', on);
+  if (on){ a.textContent = 'Image en cours'; a.removeAttribute('href'); } else if (a.textContent === 'Image en cours') a.textContent = '';
+}
+function setPhoto(el, e){
+  const m = el.querySelector('.fc-media'); if (!m || m.querySelector('.fc-ph')) return;
+  setWait(el, true);
+  const img = new Image(); img.className = 'fc-ph'; img.alt = ''; img.decoding = 'async'; img.crossOrigin = 'anonymous';   // réponse lisible : le service worker peut la garder sans gonfler le quota
+  img.onload = ()=>{ setWait(el, false); img.classList.add('in'); const a = el.querySelector('.fc-credit'); if (a){ a.textContent = 'Photo : Wikipédia'; if (e[1]) a.href = e[1]; } };
+  img.onerror = ()=>{ img.remove(); setWait(el, false); };   // image indisponible (hors ligne…) : la carte garde son motif
+  img.src = e[0];
+  m.insertBefore(img, m.querySelector('.fc-credit'));
+}
+function feedPhoto(q){
+  const e = PC[q]; if (!e) return;
+  feedList.querySelectorAll('.fc[data-q]').forEach(el=>{ if (el.dataset.q !== q) return; if (e[0]) setPhoto(el, e); else setWait(el, false); });
+}
+function feedAppend(){
+  if (FD.ended) return false;
+  const nx = nextCard(), el = makeCard(nx);
+  if (!nx) FD.ended = true;
+  else if (nx.c){ FD.made++; FD.last = nx.c; }
+  feedList.appendChild(el); if (FD.io) FD.io.observe(el);
+  return true;
+}
+function feedFill(){
+  const kids = feedList.children, i = FD.cur ? Array.prototype.indexOf.call(kids, FD.cur) : 0;
+  while (kids.length - 1 - i < 3 && feedAppend());
+  /* les cartes loin derrière ou devant n’affichent plus rien (le verre flouté coûte cher) */
+  for (let k = 0; k < kids.length; k++) setCls(kids[k], 'far', Math.abs(k - i) > 3);
+}
+function feedActive(el){
+  if (FD.cur === el) return;
+  const first = !FD.cur; FD.cur = el;
+  clearTimeout(FD.fiche);
+  const inst = el._i;
+  if (!first && !D.swiped){ D.swiped = true; saveD(); feedList.querySelectorAll('.fc-hint').forEach(h=>h.remove()); }
+  /* une notion compte comme faite après un instant de lecture */
+  if (inst && inst.c && inst.c.k === 'fiche' && !inst.done) FD.fiche = setTimeout(()=>{ if (FD.cur === el && !feedBusy()) complete(inst, null); }, 1600);
+  feedFill();
+}
+function feedBusy(){ return document.hidden || TABS[S.tab].id !== 'feed' || overlays.length > 0 || partyEl.classList.contains('open') || document.documentElement.classList.contains('intro-on'); }
+function feedStart(){
+  FD.started = true; FD.pool = []; FD.retry = []; FD.made = 0; FD.round = 0; FD.last = null; FD.cur = null; FD.ended = false;
+  clearTimeout(FD.fiche);
+  if (FD.io) FD.io.disconnect();
+  feedList.innerHTML = ''; feedList.scrollTop = 0;
+  FD.io = 'IntersectionObserver' in window ? new IntersectionObserver((es)=>{ es.forEach(en=>{ if (en.isIntersecting && en.intersectionRatio >= .6) feedActive(en.target); }); }, { root:feedList, threshold:[.6] }) : null;
+  feedAppend(); feedActive(feedList.firstElementChild);
+  phQueue(CARDS.filter(inLevel).map(c=>c.ph));   // le reste, en fond, sans se presser
+  renderHud();
+}
+if (!('IntersectionObserver' in window)) feedList.addEventListener('scroll', ()=>{ const i = Math.round(feedList.scrollTop / Math.max(1, feedList.clientHeight)); if (feedList.children[i]) feedActive(feedList.children[i]); }, { passive:true });
+
+/* ---------- favoris ---------- */
+function toggleFav(id, on){
+  const i = D.favs.indexOf(id), want = on == null ? i < 0 : on;
+  if (want && i < 0) D.favs.push(id); else if (!want && i >= 0) D.favs.splice(i, 1); else return want;
+  saveD();
+  feedList.querySelectorAll('.fc').forEach(el=>{ if (el.dataset.id === id){ const b = el.querySelector('.fc-fav'); if (b) setOn(b, want); } });
+  return want;
+}
+
+/* ---------- répondre ---------- */
+const CHEERS = { 3:['Trois de suite{n}.', 'Trois bonnes réponses d’affilée{n}.'], 5:['Cinq d’affilée, ça déroule.', 'Cinq sans faute{n}.'], 10:['Dix sans faute{n}. Impressionnant.'], 15:['Quinze d’affilée. Tu connais ton cours.'], 20:['Vingt de suite{n}. Rien ne t’arrête.'] };
+const withName = (s)=>s.replace('{n}', D.name ? ', ' + D.name : '');
+function complete(inst, ok){
+  if (inst.done || !inst.c) return; inst.done = true;
+  const c = inst.c, it = D.items[c.id] || (D.items[c.id] = { n:0, ok:0, ko:0, w:0, t:0 });
+  it.n++; it.t = Date.now();
+  const k = today(), d = D.days[k] || (D.days[k] = { n:0, ok:0, ko:0 });
+  d.n++;
+  let msg = '';
+  if (ok === true){ it.ok++; it.w = 0; d.ok++; FD.combo++; D.xp += 10; if (CHEERS[FD.combo]) msg = withName(pick(CHEERS[FD.combo])); }
+  else if (ok === false){
+    it.ko++; it.w = 1; d.ko++; FD.combo = 0; D.xp += 2; FD.wrongs++;
+    FD.retry.push({ c, at:FD.made + 3 });
+    if (FD.wrongs <= 2) msg = 'Pas grave. Elle reviendra dans quelques cartes.';
+  } else D.xp += 3;
+  let party = null;
+  if (!d.done && d.n >= D.goal){
+    d.done = true; delete d.joker;
+    const s = streak(); if (s > D.best) D.best = s;
+    let joker = false; if (s % JOKER_EVERY === 0 && D.jokers < JOKER_MAX){ D.jokers++; joker = true; }
+    party = { s, joker };
+  } else if (!msg && !d.done && D.goal >= 10 && d.n === Math.ceil(D.goal / 2)) msg = 'Déjà la moitié de ton objectif.';
+  else if (!msg && d.done && d.n > D.goal && (d.n - D.goal) % 10 === 0) msg = 'Dix de plus que prévu. Personne ne t’y obligeait.';
+  saveD(); renderHud();
+  pop($('pillGoal'), 'pop');
+  if (party) setTimeout(()=>showParty(party), ok == null ? 200 : 900);
+  else if (msg) cheer(msg);
+}
+feedList.addEventListener('click', (e)=>{
+  const el = e.target.closest('.fc'); if (!el) return;
+  const inst = el._i, c = inst && inst.c;
+  if (e.target.closest('[data-all]')){ FD.filter = 'a'; feedStart(); return; }
+  if (!c) return;
+  if (e.target.closest('.fc-fav')){ const on = toggleFav(c.id); haptic(); if (on) heartBurst(el); return; }
+  if (e.target.closest('a')) return;
+  const flip = e.target.closest('[data-flip]');
+  if (flip){
+    el.querySelector('.fc-flip').outerHTML = '<p class="fc-x">' + esc(c.x) + '</p><div class="fc-opts two"><button type="button" class="opt" data-know="0">À revoir</button><button type="button" class="opt" data-know="1">Je savais</button></div><p class="fc-next">Fais défiler pour la suite</p>';
+    haptic(); return;
+  }
+  const know = e.target.closest('[data-know]');
+  if (know){
+    if (inst.done) return;
+    const ok = know.dataset.know === '1';
+    know.classList.add(ok ? 'ok' : 'ko'); el.querySelectorAll('[data-know]').forEach(b=>{ if (b !== know) b.classList.add('dim'); });
+    el.classList.add('done'); haptic(ok ? 12 : 30); complete(inst, ok); return;
+  }
+  const opt = e.target.closest('.opt[data-a]');
+  if (opt){
+    if (inst.done) return;
+    const a = +opt.dataset.a, good = c.k === 'vf' ? (c.a ? 1 : 0) : c.a, ok = a === good;
+    el.querySelectorAll('.opt[data-a]').forEach(b=>{ const v = +b.dataset.a; if (v === good) b.classList.add('ok'); else if (b === opt) b.classList.add('ko'); else b.classList.add('dim'); });
+    const res = el.querySelector('.fc-res b'); res.textContent = ok ? pick(['Exact.', 'Bien vu.', 'C’est ça.', 'Oui.']) : 'Pas tout à fait.'; res.className = ok ? 'ok' : 'ko';
+    el.classList.add('done'); haptic(ok ? 12 : 30); complete(inst, ok); return;
+  }
+  /* double-toucher ailleurs sur la carte : favori */
+  const now = Date.now();
+  if (inst.tap && now - inst.tap < 320){ inst.tap = 0; toggleFav(c.id, true); heartBurst(el); haptic(); }
+  else inst.tap = now;
+});
+function heartBurst(el){ const h = el.querySelector('.fc-heart'); if (h) pop(h, 'go'); }
+$('feedChips').addEventListener('click', (e)=>{
+  const b = e.target.closest('.chip'); if (!b) return;
+  if (b.id === 'chipUpd'){ installUpdate(); return; }
+  if (b.dataset.v === FD.filter) { feedList.scrollTo({ top:0, behavior:'smooth' }); return; }
+  FD.filter = b.dataset.v; feedStart();
+});
+
+/* ---------- objectif atteint ---------- */
+const partyEl = $('party');
+const MILESTONES = { 3:'Trois jours de suite', 7:'Une semaine entière', 14:'Deux semaines sans rater un jour', 30:'Un mois complet', 50:'Cinquante jours', 100:'Cent jours' };
+function showParty(p){
+  setHTML($('partyFlame'), flameHTML(false));
+  setText($('partyN'), String(p.s));
+  setText($('partyU'), pl(p.s, 'jour de suite', 'jours de suite'));
+  setText($('partyT'), MILESTONES[p.s] || 'Objectif atteint');
+  const n = D.name ? D.name + ', ' : '';
+  let t = p.s === 1 ? cap(n + 'ta première journée est validée. Reviens demain pour lancer ta série.')
+        : cap(n + pick(['tes ' + D.goal + ' cartes du jour sont faites. À demain pour la suite.', 'la flamme tient bon. À demain.', 'c’est dans la poche pour aujourd’hui. Rendez-vous demain.']));
+  if (p.joker) t += ' Tu gagnes un joker : il sauvera ta série si tu rates un jour.';
+  setText($('partyP'), t);
+  const bits = $('partyBits'); bits.innerHTML = '';
+  if (!reducedMotion()){
+    const cols = ['#c4daf1', '#f2b25c', '#ef8a7b', '#8fd0a6', '#ffffff'];
+    let h = ''; for (let i = 0; i < 34; i++) h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;background:' + cols[i % cols.length] + ';animation-duration:' + (2.2 + Math.random() * 2).toFixed(2) + 's;animation-delay:' + (Math.random() * .9).toFixed(2) + 's"></i>';
+    bits.innerHTML = h;
+  }
+  partyEl.classList.add('open'); partyEl.setAttribute('aria-hidden', 'false');
+  haptic(40);
+}
+function closeParty(){ partyEl.classList.remove('open'); partyEl.setAttribute('aria-hidden', 'true'); $('partyBits').innerHTML = ''; render(); }
+$('partyOk').addEventListener('click', closeParty);
+
+/* ============================================================
+   Réglages
+   ============================================================ */
+const settingsSheet = makeSheet($('settings'), $('sheetBack'), $('sheetBar'));
+const goalSeg = $('goalSeg');
+function openSettings(){ syncSettingsUI(); renderUpdate(); $('sheetScroll').scrollTop = 0; settingsSheet.set(true); }
+$('btnSettings').addEventListener('click', openSettings);
+$('btnClose').addEventListener('click', ()=>settingsSheet.set(false));
+function syncSettingsUI(){
+  if (window.__fit) window.__fit();
+  const scr = Math.max(screen.width || 0, screen.height || 0);
+  setText($('scrLine'), 'Écran ' + scr + ', fenêtre ' + innerHeight + (document.documentElement.classList.contains('cut') ? ', bande iOS de ' + (scr - innerHeight) + ' px' : '') + (window.__skipped ? ', installation passée' : '') + '.');
+  for (const b of goalSeg.children) setOn(b, +b.dataset.v === D.goal);
+  const tot = totals(), nd = Object.keys(D.days).filter(k=>D.days[k].n > 0).length;
+  setText($('dataInfo'), tot.n + ' ' + pl(tot.n, 'carte révisée', 'cartes révisées') + ' sur ' + nd + ' ' + pl(nd, 'jour', 'jours') + ', ' + D.favs.length + ' ' + pl(D.favs.length, 'favori', 'favoris') + '.');
+  phInfo();
+}
+goalSeg.addEventListener('click', (e)=>{ const b = e.target.closest('button'); if (!b || !goalSeg.contains(b)) return; D.goal = +b.dataset.v; saveD(); syncSettingsUI(); render(); });
+function readName(el){ D.name = String(el.value || '').trim().replace(/\s+/g, ' ').slice(0, 24); saveD(); }
+
+/* ---------- données ---------- */
+$('btnExport').addEventListener('click', async ()=>{
+  const name = 'revision-' + today() + '.json';
+  const blob = new Blob([JSON.stringify(D, null, 2)], { type:'application/json' });
+  try {
+    const file = new File([blob], name, { type:'application/json' });
+    if (navigator.canShare && navigator.canShare({ files:[file] })) { await navigator.share({ files:[file], title:'Révision' }); return; }
+  } catch(e){ if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  toast('Fichier exporté.');
+});
+$('btnImport').addEventListener('click', ()=>$('fileImport').click());
+$('fileImport').addEventListener('change', async (e)=>{
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const raw = JSON.parse(await f.text());
+    if (!raw || raw.app !== 'revision-bac' || typeof raw.days !== 'object') throw new Error('format');
+    if (!confirm('Remplacer ta progression actuelle par celle de ce fichier ?')) return;
+    D = sanitize(raw); saveD(); syncSettingsUI(); if (FD.started) feedStart(); render(); say('Progression importée.');
+  } catch(err){ say('Ce fichier n’est pas un export de Révision.'); }
+});
+$('btnReset').addEventListener('click', ()=>{
+  if (!confirm('Effacer ta série, tes réponses et tes favoris ? Pense à exporter avant si tu veux les garder.')) return;
+  const keep = { name:D.name, goal:D.goal };
+  D = Object.assign(defData(), keep); saveD(); syncSettingsUI(); if (FD.started) feedStart(); render(); say('Tout est effacé. Nouveau départ.');
+});
+
+/* ---------- système de mise à jour ---------- */
+/* Principe : on relit index.html sur le serveur (GitHub Pages, sans cache) et on compare son APP_VERSION à celui du code en cours. */
+const U = { state:'idle', latest:null, busy:false };
+const VER_RE = /const APP_VERSION\s*=\s*'([^']+)'/;
+function renderUpdate(){
+  const last = 'Dernière vérification : ' + fmtDate(S.lastCheck);
+  let title = 'Mises à jour', sub = last, spin = false;
+  switch (U.state){
+    case 'checking':   title = 'Recherche en cours…'; sub = 'Connexion au serveur'; spin = true; break;
+    case 'uptodate':   title = 'Révision est à jour'; sub = last; break;
+    case 'available':  title = 'Version ' + U.latest + ' disponible'; sub = 'Version installée : ' + APP_VERSION; break;
+    case 'installing': title = 'Installation…'; sub = 'L’app va redémarrer'; spin = true; break;
+    case 'offline':    title = 'Vérification impossible'; sub = 'Pas de connexion ou serveur injoignable. ' + last; break;
+    case 'error':      title = 'Vérification impossible'; sub = 'Réponse inattendue du serveur. ' + last; break;
+  }
+  setText($('updTitle'), title); setText($('updSub'), sub);
+  setHidden($('updSpin'), !spin);
+  const avail = U.state === 'available';
+  setHidden($('btnInstall'), !avail);
+  setText($('btnInstall'), avail ? 'Installer la version ' + U.latest : 'Installer');
+  setHidden($('banner'), !avail); setHidden($('chipUpd'), !avail);
+  if (avail) setText($('bannerSub'), 'Version ' + U.latest + ' (installée : ' + APP_VERSION + ')');
+  const chk = $('btnCheck'), dis = U.state === 'checking' || U.state === 'installing';
+  if (chk.disabled !== dis) chk.disabled = dis;
+}
+async function checkUpdate(opts){
+  const manual = !!(opts && opts.manual);
+  if (U.busy || U.state === 'installing') return U.state;
+  U.busy = true;
+  const prev = U.state;
+  if (manual) { U.state = 'checking'; renderUpdate(); }
+  const t0 = Date.now();
+  try {
+    const url = new URL('index.html', location.href); url.search = ''; url.searchParams.set('_', Date.now());
+    const r = await fetch(url.href, { cache:'no-store' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const m = VER_RE.exec(await r.text());
+    if (!m) throw new Error('version introuvable');
+    S.lastCheck = Date.now(); save();
+    if (cmpVer(m[1], APP_VERSION) > 0) { U.latest = m[1]; U.state = 'available'; }
+    else U.state = 'uptodate';
+  } catch (err) {
+    U.state = (navigator.onLine === false || err instanceof TypeError) ? 'offline' : 'error';
+    if (!manual && prev === 'available') U.state = 'available';
+  }
+  if (manual) { const wait = 700 - (Date.now() - t0); if (wait > 0) await new Promise(r=>setTimeout(r, wait)); }
+  U.busy = false; renderUpdate();
+  return U.state;
+}
+async function installUpdate(){
+  if (U.state !== 'available') return;
+  U.state = 'installing'; renderUpdate();
+  try { if ('serviceWorker' in navigator) { const regs = await navigator.serviceWorker.getRegistrations(); await Promise.all(regs.map(r=>r.update().catch(()=>{}))); } } catch(e){}
+  try { if (window.caches) { const keys = await caches.keys(); await Promise.all(keys.filter(k=>k.indexOf('revbac-') === 0 && k !== 'revbac-fonts' && k !== 'revbac-photos').map(k=>caches.delete(k))); } } catch(e){}
+  location.reload();
+}
+$('btnCheck').addEventListener('click', ()=>checkUpdate({ manual:true }));
+$('btnInstall').addEventListener('click', installUpdate);
+$('btnBanner').addEventListener('click', installUpdate);
+let autoTimer = null;
+function scheduleAuto(){
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  autoTimer = setInterval(()=>checkUpdate({ auto:true }), 30 * 60 * 1000);
+}
+let lastDay = today();
+document.addEventListener('visibilitychange', ()=>{
+  if (document.hidden) return;
+  if (window.__fit) window.__fit();
+  if (today() !== lastDay){ lastDay = today(); announceJoker(settleStreak()); }
+  render();
+  if (Date.now() - (S.lastCheck || 0) > 10 * 60 * 1000) checkUpdate({ auto:true });
+  if (Date.now() - SYNC.last > 60 * 60 * 1000) phSync();
+});
+function announceJoker(n){ if (n > 0) setTimeout(()=>say(n === 1 ? 'Un joker a sauvé ta série.' : n + ' jokers ont sauvé ta série.'), 900); }
+
+setText($('verAbout'), 'v' + APP_VERSION);
+
+/* ============================================================
+   Présentation : affichée une seule fois dans l’app installée (et sur demande depuis les Réglages)
+   ============================================================ */
+const intro = $('intro'), introTrack = $('introTrack'), slides = Array.from(introTrack.children);
+$('introDots').innerHTML = slides.map(()=>'<i></i>').join('');
+const introDots = Array.from($('introDots').children);
+const OB = { goal:10 };
+function introIndex(){ return Math.round(introTrack.scrollLeft / Math.max(1, introTrack.clientWidth)); }
+function syncIntro(){
+  const i = introIndex(), last = slides.length - 1;
+  introDots.forEach((d, k)=>setOn(d, k === i));
+  setText($('introNext'), i === last ? 'C’est parti' : i === 0 ? 'Commencer' : 'Suivant');
+  for (const b of $('obGoal').children) setOn(b, +b.dataset.v === OB.goal);
+}
+function showIntro(){
+  OB.goal = D.goal; $('obName').value = D.name;
+  intro.classList.remove('out'); intro.setAttribute('aria-hidden', 'false');
+  document.documentElement.classList.add('intro-on');
+  introTrack.scrollLeft = 0; syncIntro();
+}
+function goSlide(i){ introTrack.scrollTo({ left:i * introTrack.clientWidth, behavior:reducedMotion() ? 'auto' : 'smooth' }); }
+function finishIntro(){
+  readName($('obName'));
+  D.goal = OB.goal; saveD();
+  S.introDone = true; save();
+  intro.classList.add('out');
+  if (TABS[S.tab].id !== 'feed') showTab(0); else if (!FD.started) feedStart();
+  setTimeout(()=>{ document.documentElement.classList.remove('intro-on'); intro.classList.remove('out'); intro.setAttribute('aria-hidden', 'true'); render(); }, 450);
+  setTimeout(()=>cheer(D.name ? 'C’est parti, ' + D.name + '. Première carte.' : 'C’est parti. Première carte.', 3000), 700);
+}
+let introT = null;
+introTrack.addEventListener('scroll', ()=>{ clearTimeout(introT); introT = setTimeout(syncIntro, 60); }, { passive:true });
+$('introNext').addEventListener('click', ()=>{
+  const i = introIndex();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (i >= slides.length - 1) finishIntro(); else goSlide(i + 1);
+});
+$('introDots').addEventListener('click', (e)=>{ const i = introDots.indexOf(e.target); if (i >= 0) goSlide(i); });
+$('obGoal').addEventListener('click', (e)=>{ const b = e.target.closest('.choice'); if (!b) return; OB.goal = +b.dataset.v; haptic(); syncIntro(); });
+$('obName').addEventListener('keydown', (e)=>{ if (e.key === 'Enter'){ e.preventDefault(); $('obName').blur(); goSlide(introIndex() + 1); } });
+$('btnIntro').addEventListener('click', ()=>{ settingsSheet.set(false); setTimeout(showIntro, 300); });
+setHidden($('btnGate'), !window.__skipped);
+$('btnGate').addEventListener('click', ()=>{ try { localStorage.removeItem('revbac.gate'); } catch(e){} location.reload(); });
+
+/* ---------- clavier iOS : à la fermeture, la page peut rester décalée (iOS 26/27) ---------- */
+document.addEventListener('focusout', (e)=>{
+  if (!e.target || !e.target.matches || !e.target.matches('input')) return;
+  setTimeout(()=>{
+    if (document.activeElement && document.activeElement.matches && document.activeElement.matches('input')) return;
+    if (window.__fit) window.__fit();
+    window.scrollTo(0, window.scrollY);
+  }, 80);
+});
+if (window.visualViewport) visualViewport.addEventListener('resize', ()=>{ if (window.__fit) window.__fit(); });
+
+/* ---------- démarrage ---------- */
+applyTheme();
+const savedByJoker = settleStreak();
+if (!S.introDone) showIntro();
+syncSettingsUI();
+showTab(S.introDone ? S.tab : 0, false);
+renderUpdate();
+scheduleAuto();
+announceJoker(savedByJoker);
+setInterval(()=>{ if (!document.hidden) { if (today() !== lastDay){ lastDay = today(); announceJoker(settleStreak()); } render(); } }, 60000);   // changement de jour
+setTimeout(()=>checkUpdate({ auto:true }), 2500);
+setTimeout(phSync, 4000);   // images : recherche de celles qui manquent, vérification de celles qui sont gardées
+registerSW();
+
+/* accès pour les tests / le débogage */
+window.Revision = { version:APP_VERSION, gate:false, data:()=>D, settings:()=>S, feed:()=>FD, photos:()=>PC, streak, showTab, render, checkUpdate, state:()=>U.state,
+  openSettings, closeSettings:()=>settingsSheet.set(false), showIntro, showParty, feedStart, settleStreak, sync:phSync, syncState:()=>SYNC,
+  load:(d)=>{ D = sanitize(d); saveD(); if (FD.started) feedStart(); render(); } };
+})();
+</script>
+<script src="glass-kit-loader.js"></script>
+<script>setTimeout(function(){ if (window.GlassKitLoader) GlassKitLoader.sync(); }, 700);</script>
+</body>
+</html>
