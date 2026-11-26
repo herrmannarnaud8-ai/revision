@@ -3,7 +3,7 @@
    Les requêtes de vérification de mise à jour (?_=…) ne sont jamais mises en cache.
    Les photos (Wikimedia) : cache d'abord, gardées d'une version à l'autre.
    À CHAQUE NOUVELLE VERSION : changer VERSION ici ET APP_VERSION dans index.html. */
-const VERSION = '0.3.1';
+const VERSION = '0.3.2';
 const CACHE = 'revbac-' + VERSION;
 const FONTS = 'revbac-fonts', PHOTOS = 'revbac-photos', PHOTOS_MAX = 240;
 const PRECACHE = ['./', 'index.html', 'manifest.webmanifest', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png',

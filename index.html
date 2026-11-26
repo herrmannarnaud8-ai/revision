@@ -39,6 +39,7 @@
   /* ⚠ iPhone / iPad uniquement : sur Android, l’écran est toujours plus haut que la fenêtre (barres système), ce n’est pas une « bande ».
      Le calcul est temporisé, ignoré quand le clavier est ouvert, et se verrouille s’il se met à basculer en boucle (sinon toute l’app clignote). */
   var ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(ios) r.classList.add('ios');
   var flips=[], ft=null, stat={flips:0,locked:false}; window.__fitStat=stat;
   function fit(){
     if(stat.locked) return;
@@ -101,7 +102,13 @@ html,body{margin:0;min-height:100%;background:var(--bg-c);color:var(--ink);font-
   -webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;overscroll-behavior:none;touch-action:manipulation}
 html[data-theme="dark"],html[data-theme="dark"] body{background:var(--cacao-deep)}
 body{position:relative;overflow-x:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-html.noscroll,html.noscroll body,html.feed-on,html.feed-on body,html.gate,html.gate body,html.intro-on,html.intro-on body{overflow:hidden}
+/* ⚠ iPhone en mode app : dès que <html> passe en overflow:hidden (ou que la page n'a plus de hauteur), iOS raccourcit la fenêtre de la hauteur
+   de la barre d'état : tout ce qui est « fixed » remonte et une bande vide apparaît en bas. Sur iOS on ne bloque donc JAMAIS le défilement par
+   overflow:hidden : la page garde sa hauteur (#scroll reste dans la mise en page, simplement invisible) et le doigt est neutralisé par touch-action. */
+html:not(.ios).noscroll,html:not(.ios).noscroll body,html:not(.ios).feed-on,html:not(.ios).feed-on body,html:not(.ios).gate,html:not(.ios).gate body,html:not(.ios).intro-on,html:not(.ios).intro-on body{overflow:hidden}
+html.ios .top,html.ios .tabbar-wrap,html.ios .hud-row,html.ios .cheer,html.ios .party,html.ios .toast,html.ios .intro-foot,html.ios .gate-foot{touch-action:none}
+html.ios .chips{touch-action:pan-x;overscroll-behavior:contain}
+html.ios .slide,html.ios .gate-scroll{overscroll-behavior:contain}
 /* écrans sombres plein écran : la bande iOS prend leur couleur */
 html.feed-on,html.feed-on body{background:#160d0c!important}
 .sheet-back{touch-action:none}
@@ -130,7 +137,7 @@ html.feed-on .top-title{display:none}
 /* ---------- pages ---------- */
 #scroll{position:relative;z-index:5;min-height:100vh;overflow-x:clip;
   padding:calc(var(--safe-t) + var(--top-x) + 46px) 18px calc(var(--safe-b) + 128px)}
-html.feed-on #scroll{display:none}
+html.feed-on #scroll{visibility:hidden;pointer-events:none}
 .page{max-width:620px;margin:0 auto;animation:pageIn .28s ease both}
 @keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .kicker{margin:6px 2px 0;font-size:15px;color:var(--ink2)}
@@ -747,7 +754,7 @@ html[data-theme="dark"] .tabbar-wrap .dg-host::after,html[data-theme="dark"] .se
 (function(){
 'use strict';
 
-const APP_VERSION = '0.3.1';          // ← à changer à chaque version (et VERSION dans sw.js)
+const APP_VERSION = '0.3.2';          // ← à changer à chaque version (et VERSION dans sw.js)
 /* ⚠ clés propres à cette app : sur GitHub Pages, toutes tes apps partagent le même stockage (même domaine) */
 const SETTINGS_KEY = 'revbac.settings', DATA_KEY = 'revbac.data';
 const GATE = !window.__installed;     // navigateur : on n’affiche que la page d’installation
@@ -880,6 +887,9 @@ CARDS.forEach(c=>{ const th = THEMES[c.th]; c.lv = th.lv; c.m = th.m; });
 
 /* ---------- nouveautés (la plus récente en premier) ---------- */
 const CHANGELOG = [
+  { v:'0.3.2', date:'26 novembre 2026', items:[
+    'Correctif iPhone : dans Réviser, la barre d’onglets remontait et laissait une bande vide en bas de l’écran.'
+  ] },
   { v:'0.3.1', date:'26 novembre 2026', items:[
     'Correctif : écran qui clignote et barre d’onglets qui saute. Le fil n’utilise plus de flou d’arrière-plan, seules la carte affichée et ses voisines sont dessinées, et le calcul du bas d’écran est stabilisé.'
   ] },
@@ -1136,7 +1146,7 @@ function showTab(i, persist){
   setCls(document.documentElement, 'feed-on', feed);
   TABS.forEach((t, k)=>{ if (t.id !== 'feed') setHidden(pages[k], k !== i); setOn(tabBtns[k], k === i); tabBtns[k].setAttribute('aria-current', k === i ? 'page' : 'false'); });
   setText(topTitle, TABS[i].label);
-  if (!feed) window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
   S.tab = i; if (persist !== false) save();
   applyTheme();
   if (feed && !FD.started && S.introDone) feedStart();
