@@ -234,7 +234,8 @@ html.feed-on .feed{display:block}
   radial-gradient(90% 60% at 72% 98%,rgba(143,208,166,.34),rgba(143,208,166,0) 70%),#1c2b40}
 .fc-scrim{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(22,13,12,.5) 0%,rgba(22,13,12,0) 26%,rgba(22,13,12,0) 70%,rgba(22,13,12,.45) 100%)}
 /* la grande carte : elle occupe tout l'espace entre les filtres et la barre d'onglets ; photo en haut, contenu en bas */
-.fc-card{position:absolute;z-index:3;left:10px;right:10px;top:calc(var(--safe-t) + var(--top-x) + 108px);bottom:calc(var(--safe-b) + 84px);
+/* marges latérales larges : on peut toujours passer à la carte suivante en glissant à côté de la carte, même quand son contenu défile */
+.fc-card{position:absolute;z-index:3;left:26px;right:26px;top:calc(var(--safe-t) + var(--top-x) + 108px);bottom:calc(var(--safe-b) + 84px);
   max-width:560px;margin:0 auto;display:flex;flex-direction:column;border-radius:36px;overflow:hidden;background:linear-gradient(180deg,#4d312e 0%,#33201e 100%);
   box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 14px 34px rgba(0,0,0,.34)}
 /* ⚠ pas de flou d'arrière-plan (backdrop-filter) dans le fil : une dizaine de surfaces floutées qui défilent font clignoter l'écran sur téléphone.
@@ -271,7 +272,8 @@ html.ph-off .fc.cur .fc-media.load::before,html.ph-off .fc-credit.wait{display:n
 .fc-fav.on{color:var(--bad)}
 .fc-fav.on svg{fill:currentColor;transform:scale(1.12)}
 .fc-fav:active{transform:scale(.92)}
-.fc-body{flex:none;max-height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:20px 20px 20px}
+/* pas de overscroll-behavior:contain ici : arrivé au bout du contenu, le même geste fait passer à la carte suivante */
+.fc-body{flex:none;max-height:100%;overflow-y:auto;scrollbar-width:none;padding:20px 18px 20px}
 .fc-body::-webkit-scrollbar{display:none}
 .fc-tag{display:flex;align-items:center;gap:8px;font-size:13.5px;color:rgba(255,255,255,.74)}
 .fc-tag i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--flame)}
@@ -511,7 +513,8 @@ html.cut{--safe-b:0px;min-height:calc(100% + var(--gap,0px))}
 
 @media (max-height:700px){
   .fc-t{font-size:22px}.fc-t.xl{font-size:30px}.fc-x{font-size:15.5px}.opt{min-height:46px;font-size:15.5px}.fc-opts.two .opt{min-height:50px}
-  .fc-body{padding:16px 16px 16px}.fc-opts{gap:7px;margin-top:12px}
+  .fc-body{padding:16px 14px 16px}.fc-opts{gap:7px;margin-top:12px}
+  .fc-card{left:20px;right:20px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
@@ -754,7 +757,7 @@ html[data-theme="dark"] .tabbar-wrap .dg-host::after,html[data-theme="dark"] .se
 (function(){
 'use strict';
 
-const APP_VERSION = '0.3.2';          // ← à changer à chaque version (et VERSION dans sw.js)
+const APP_VERSION = '0.3.3';          // ← à changer à chaque version (et VERSION dans sw.js)
 /* ⚠ clés propres à cette app : sur GitHub Pages, toutes tes apps partagent le même stockage (même domaine) */
 const SETTINGS_KEY = 'revbac.settings', DATA_KEY = 'revbac.data';
 const GATE = !window.__installed;     // navigateur : on n’affiche que la page d’installation
@@ -887,6 +890,10 @@ CARDS.forEach(c=>{ const th = THEMES[c.th]; c.lv = th.lv; c.m = th.m; });
 
 /* ---------- nouveautés (la plus récente en premier) ---------- */
 const CHANGELOG = [
+  { v:'0.3.3', date:'26 novembre 2026', items:[
+    'Cartes moins larges : on peut glisser sur les côtés pour changer de carte.',
+    'Après une réponse, l’explication vient d’elle-même à l’écran ; arrivé au bout d’une carte, le geste suivant passe à la carte d’après.'
+  ] },
   { v:'0.3.2', date:'26 novembre 2026', items:[
     'Correctif iPhone : dans Réviser, la barre d’onglets remontait et laissait une bande vide en bas de l’écran.'
   ] },
@@ -1556,14 +1563,14 @@ feedList.addEventListener('click', (e)=>{
   const flip = e.target.closest('[data-flip]');
   if (flip){
     el.querySelector('.fc-flip').outerHTML = '<p class="fc-x">' + esc(c.x) + '</p><div class="fc-opts two"><button type="button" class="opt" data-know="0">À revoir</button><button type="button" class="opt" data-know="1">Je savais</button></div><p class="fc-next">Fais défiler pour la suite</p>';
-    haptic(); return;
+    haptic(); reveal(el); return;
   }
   const know = e.target.closest('[data-know]');
   if (know){
     if (inst.done) return;
     const ok = know.dataset.know === '1';
     know.classList.add(ok ? 'ok' : 'ko'); el.querySelectorAll('[data-know]').forEach(b=>{ if (b !== know) b.classList.add('dim'); });
-    el.classList.add('done'); haptic(ok ? 12 : 30); complete(inst, ok); return;
+    el.classList.add('done'); haptic(ok ? 12 : 30); complete(inst, ok); reveal(el); return;
   }
   const opt = e.target.closest('.opt[data-a]');
   if (opt){
@@ -1571,13 +1578,19 @@ feedList.addEventListener('click', (e)=>{
     const a = +opt.dataset.a, good = c.k === 'vf' ? (c.a ? 1 : 0) : c.a, ok = a === good;
     el.querySelectorAll('.opt[data-a]').forEach(b=>{ const v = +b.dataset.a; if (v === good) b.classList.add('ok'); else if (b === opt) b.classList.add('ko'); else b.classList.add('dim'); });
     const res = el.querySelector('.fc-res b'); res.textContent = ok ? pick(['Exact.', 'Bien vu.', 'C’est ça.', 'Oui.']) : 'Pas tout à fait.'; res.className = ok ? 'ok' : 'ko';
-    el.classList.add('done'); haptic(ok ? 12 : 30); complete(inst, ok); return;
+    el.classList.add('done'); haptic(ok ? 12 : 30); complete(inst, ok); reveal(el); return;
   }
   /* double-toucher ailleurs sur la carte : favori */
   const now = Date.now();
   if (inst.tap && now - inst.tap < 320){ inst.tap = 0; toggleFav(c.id, true); heartBurst(el); haptic(); }
   else inst.tap = now;
 });
+/* après une réponse, si le contenu dépasse de la carte, on amène l’explication à l’écran : plus besoin de faire défiler la carte soi-même,
+   et le geste suivant (déjà « au bout ») passe directement à la carte d’après */
+function reveal(el){
+  const b = el.querySelector('.fc-body'); if (!b) return;
+  setTimeout(()=>{ if (b.scrollHeight > b.clientHeight + 2) b.scrollTo({ top:b.scrollHeight, behavior:reducedMotion() ? 'auto' : 'smooth' }); }, 60);
+}
 function heartBurst(el){ const h = el.querySelector('.fc-heart'); if (h) pop(h, 'go'); }
 $('feedChips').addEventListener('click', (e)=>{
   const b = e.target.closest('.chip'); if (!b) return;
